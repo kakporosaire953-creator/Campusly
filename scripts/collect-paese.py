@@ -20,6 +20,7 @@ fixtures. Reprise sur échec possible : les fichiers présents sont sautés.
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -34,6 +35,20 @@ OUTDIR = ROOT / "public/documents/paese"
 LINK = "https://bu-uac.org/epreuves/{pid}/link"
 HEADERS = {"User-Agent": "CampuslyCollector/1.0 (+archive-publique-PAESE)"}
 WORKERS = 4
+
+
+def write_summary(lines):
+    """Affiche le résumé et l'écrit dans le job summary GitHub (si présent).
+
+    Les logs complets ne sont pas lisibles depuis tous les environnements ;
+    le résumé transite donc par le job summary (visible via l'API check-runs).
+    """
+    text = "\n".join(lines)
+    print(text)
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a", encoding="utf-8") as fh:
+            fh.write(text + "\n")
 
 
 def load_ids():
@@ -105,6 +120,13 @@ def main():
         if failures:
             print("échecs:", failures[:20])
         print(json.dumps({"total_bytes": total, "unknown": unknown, "failures": len(failures)}))
+        write_summary([
+            "## Collecte PAESE — mesure",
+            f"- Fichiers mesurés : {len(ids)}",
+            f"- Poids total : {total} octets ({total / 1_000_000:.1f} Mo)",
+            f"- Tailles inconnues : {unknown}",
+            f"- Échecs : {len(failures)}",
+        ])
         return 0
 
     OUTDIR.mkdir(parents=True, exist_ok=True)
@@ -126,15 +148,30 @@ def main():
     print(f"Copies locales: {done}/{len(ids)} ({total / 1_000_000:.1f} Mo)")
     if failures:
         print("Liens NON basculés (copies incomplètes). Relancer pour reprendre.")
+        write_summary([
+            "## Collecte PAESE — collecte",
+            f"- Copies : {done}/{len(ids)} ({total / 1_000_000:.1f} Mo)",
+            f"- Échecs : {len(failures)} — liens non basculés",
+        ])
         return 1
 
     remote = "`https://bu-uac.org/epreuves/${paeseId}/link`"
     local = "`/documents/paese/${paeseId}.pdf`"
     if remote not in fixtures_text:
         print("Helper déjà local ou motif introuvable : fixtures inchangées.")
+        write_summary([
+            "## Collecte PAESE — collecte",
+            f"- Copies : {done}/{len(ids)} ({total / 1_000_000:.1f} Mo)",
+            "- Fixtures déjà en copies locales (ou motif introuvable)",
+        ])
         return 0
     FIXTURES.write_text(fixtures_text.replace(remote, local), encoding="utf-8")
     print("Fixtures basculées vers les copies locales (/documents/paese/<id>.pdf).")
+    write_summary([
+        "## Collecte PAESE — collecte",
+        f"- Copies : {done}/{len(ids)} ({total / 1_000_000:.1f} Mo)",
+        "- Fixtures basculées vers les copies locales (/documents/paese/<id>.pdf)",
+    ])
     return 0
 
 
