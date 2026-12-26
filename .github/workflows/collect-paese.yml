@@ -77,5 +77,11 @@ jobs:
             echo "Rien à committer (déjà à jour)."
             exit 0
           fi
+          BYTES=$(du -sb public/documents/paese | cut -f1)
+          echo "Poids des copies : $BYTES octets"
+          if [ "$BYTES" -gt 115000000 ]; then
+            echo "Trop lourd (>115 Mo) : commit annulé, voir le résumé du job."
+            exit 0
+          fi
           git commit -m "Copies locales des épreuves PAESE-UAC (collecte automatisée)"
           git push origin HEAD:arena/6f619282-campusly
