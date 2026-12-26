@@ -331,7 +331,7 @@ export default function HomePage() {
       </section>
 
       {/* ─────────── ÉPREUVES PAR FACULTÉ (compteurs réels) ─────────── */}
-      <section className="section" id="epreuves-par-faculte" style={{ paddingTop: 0 }}>
+      <section className="section" id="epreuves-par-faculte">
         <div className="section-center">
           <span className="section-tag">Bibliothèque</span>
           <h2 className="section-title">
@@ -401,7 +401,7 @@ export default function HomePage() {
       </section>
 
       {/* ───── NOUVEAUTÉS : les nouvelles fonctionnalités (version Next.js) ───── */}
-      <section className="section" id="nouveautes" style={{ paddingTop: 0 }}>
+      <section className="section" id="nouveautes">
         <div className="section-center">
           <span className="section-tag">Nouveautés</span>
           <h2 className="section-title">
