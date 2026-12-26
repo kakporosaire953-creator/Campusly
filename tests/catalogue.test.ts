@@ -82,9 +82,17 @@ describe("catalogue académique", () => {
     expect(titles.has("Mémoire de Master")).toBe(true);
   });
 
-  it("un périmètre non documenté renvoie honnêtement zéro matière", () => {
+  it("FLLAC — Lettres Modernes : un cours vérifié (syllabus THS1601), le reste honnêtement vide", () => {
+    const lm = catalogueSubjects("FLLAC", "Lettres Modernes");
+    expect(lm).toHaveLength(1);
+    expect(lm[0]).toMatchObject({
+      title: "Théâtre et pratiques théâtrales au Bénin depuis 1990",
+      ueCode: "THS1601",
+      level: "L3",
+      semester: "S2",
+    });
+    expect(catalogueSubjects("FLLAC", "Études Germaniques")).toEqual([]);
     expect(catalogueSubjects("FAST")).toEqual([]);
-    expect(catalogueSubjects("FLLAC", "Lettres Modernes")).toEqual([]);
     expect(facultyCatalogue("FLLAC")?.departments.map((d) => d.name)).toContain("Anglais");
   });
 });

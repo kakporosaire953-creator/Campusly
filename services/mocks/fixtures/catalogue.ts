@@ -23,7 +23,12 @@
  * temps officiel 2024-2025 montre que les cohortes déjà en L2/L3 suivent
  * encore l'ancienne maquette (codes ANG136x) : la génération précédente
  * est archivée dans `docs/CATALOGUE_UAC.md`. Validation par le département
- * toujours souhaitable avant publication publique des codes.
+ * toujours souhaitable avant publication publique des codes. Un cours de
+ * Lettres Modernes (L3 S2, UE THS1601) est en outre intégré à partir de son
+ * syllabus officiel indexé : c'est un premier jalon vérifié, pas une maquette.
+ * L'inventaire officiel des dossiers de cours par département/semestre est
+ * publié sur cours.uac.bj (voir docs/CATALOGUE_UAC.md) — inaccessible depuis
+ * nos outils (HTTP 500), il reste la cible principale des prochaines collectes.
  *
  * `DEPARTMENTS_BY_FACULTY` (types/auth.ts) reprend exactement les noms de
  * départements ci-dessous : un test (`tests/catalogue.test.ts`) verrouille
@@ -127,6 +132,10 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
   },
   {
     // Source : page « Entités » de l'UAC — « trois (03) Départements ».
+    // Un document « Maquette L1 Droit — nouvelle offre 2024-2025 » diffusé
+    // sur Scribd porte l'en-tête « Faculté FDSE » (Université de Parakou) :
+    // ce n'est pas la maquette de l'UAC et il n'a volontairement pas été
+    // intégré. La maquette FADESP reste à récupérer.
     code: "FADESP",
     departments: [
       { name: "Droit Public" },
@@ -140,8 +149,10 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     // visibles dans l'index du site ; la page programmes est chargée en
     // JavaScript et n'a pas pu être lue en entier) et présentation de
     // l'EPAC (six départements, dont le Génie de l'Environnement).
-    // La filière « Mécanisation Agricole » (licence professionnelle) est
-    // publiée par l'ancien site de l'école : rattachement à confirmer.
+    // Les filières ci-dessus sont les spécialités de licence
+    // professionnelle exécutées en 2022-2023 (Service des Statistiques de
+    // l'UAC) ; la « Mécanisation Agricole » des anciens documents s'y
+    // retrouve sous « Génie Mécanique et Énergétique - Machinisme Agricole ».
     code: "EPAC",
     departments: [
       { name: "Génie Civil" },
@@ -151,7 +162,15 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       { name: "Génie Biomédical" },
       { name: "Génie de l’Environnement" },
     ],
-    filieres: ["Mécanisation Agricole"],
+    filieres: [
+      "Analyse Biomédicale",
+      "Génie de Technologie Alimentaire",
+      "Génie d’Imagerie Médicale et de Radiobiologie",
+      "Génie Mécanique et Énergétique - Machinisme Agricole",
+      "Génie de l’Environnement",
+      "Maintenance Biomédicale et Hospitalière",
+      "Production et Santé Animales",
+    ],
     sources: [
       "https://epac-uac.bj/programmes",
       "https://coe-epac.com/en/index.php/cycle-ingenieur-de-lepac/",
@@ -167,9 +186,9 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       { name: "Médecine" },
       { name: "Pharmacie" },
       { name: "Odontostomatologie" },
-      { name: "Assistants Sociaux (ESAS)" },
-      { name: "Kinésithérapie (ESK)" },
-      { name: "Nutrition et Diététique" },
+      { name: "Assistants Sociaux (ESAS)", filieres: ["Assistance Sociale"] },
+      { name: "Kinésithérapie (ESK)", filieres: ["Kinésithérapie"] },
+      { name: "Nutrition et Diététique", filieres: ["Nutrition et Diététique"] },
     ],
     sources: ["https://www.uac.bj/ufr-entites-facultes-instituts-centres-uac/"],
   },
@@ -184,17 +203,25 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       { name: "Aménagement et Gestion de l’Environnement" },
       { name: "Économie, Socio-Anthropologie et Communication pour le Développement Rural" },
     ],
+    filieres: [
+      "Agroéconomie, Sociologie et Vulgarisation Rurales",
+      "Aménagement et Gestion des Forêts et Parcours Naturels",
+      "Entrepreneuriat Agricole",
+      "Génie Rural, Mécanisation Agricole, Pêche et Aquaculture",
+      "Nutrition, Sciences et Technologies Agroalimentaires",
+      "Sciences et Techniques de Production Animale",
+      "Sciences et Techniques de Production Végétale",
+    ],
     sources: [
       "https://fsa-uac.bj/",
       "https://fsa-uac.bj/wp-content/uploads/2025/03/depliant_FSA_2024_2025.pdf",
+      "https://www.uac.bj/wp-content/uploads/2024/09/Cycle_licence_formation.pdf",
     ],
   },
   {
-    // Sources : encyclopédie (cinq départements de l'ENEAM) et ancienne
-    // offre de formation publiée par le ministère (education.benin.bj) pour
-    // les filières — cette dernière liste est historique et devra être
-    // revalidée auprès de l'école (les cycles BTS / Licence professionnelle
-    // / Master existent toujours).
+    // Sources : encyclopédie (cinq départements de l'ENEAM) et liste
+    // officielle des licences professionnelles exécutées en 2022-2023
+    // (Service des Statistiques de l'UAC) pour les filières.
     code: "ENEAM",
     departments: [
       { name: "Statistique" },
@@ -204,20 +231,25 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       { name: "Expertise Comptable UEMOA" },
     ],
     filieres: [
-      "Gestion des Entreprises",
-      "Gestion des Banques",
+      "Administration des Réseaux Informatique",
+      "Analyse Informatique et Programmation",
+      "Assurance",
+      "Banque et Finances de Marché",
+      "Banque et Institutions de Microfinance",
+      "Développement Local et Régional",
+      "Économie et Gestion de l’Environnement",
       "Gestion Commerciale",
+      "Gestion des Ressources Humaines",
       "Gestion des Transports et Logistique",
+      "Gestion Financière et Comptable",
+      "Planification et Gestion des Projets",
       "Statistique",
-      "Planification",
-      "Informatique de Gestion",
-      "Comptabilité Gestion",
-      "Banque et Finance d’Entreprise",
-      "Marketing et Action Commerciale",
+      "Statistiques Démographique et Sociale",
+      "Statistiques Économique et Sectorielle",
     ],
     sources: [
       "https://fr.wikipedia.org/wiki/%C3%89cole_nationale_d'%C3%A9conomie_appliqu%C3%A9e_et_de_management_de_Cotonou",
-      "http://www.education.benin.bj/index.php/orientation/enseignement-superieur/universite-dabomey-calavi/offre-formation-abomey-calavi",
+      "https://www.uac.bj/wp-content/uploads/2024/09/Cycle_licence_formation.pdf",
     ],
   },
   {
@@ -234,15 +266,41 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     // Littératures et Civilisations) : le catalogue ne distingue pas les
     // parcours, les intitulés seuls sont repris. Les cohortes antérieures
     // à la réforme 2024 suivent l'ancienne maquette (voir docs).
-    // Les maquettes des cinq autres départements restent à collecter.
+    // Les maquettes des cinq autres départements restent à collecter :
+    // la plateforme officielle cours.uac.bj publie des dossiers de cours
+    // par licence de recherche et par semestre (Lettres Modernes :
+    // 17/16/7 documents ; Linguistique : 11/13/18 ; Allemand : 21/17/17 ;
+    // Espagnol : 12/10/10) mais y est inaccessible depuis nos outils
+    // (HTTP 500) — voir docs/CATALOGUE_UAC.md. Un cours de Lettres
+    // Modernes est intégré ci-dessous depuis son syllabus officiel.
+    // Les filières rattachées à chaque département sont les spécialités
+    // de licence professionnelle exécutées en 2022-2023 (UAC), rapprochées
+    // par intitulé — rapprochement à confirmer par les départements.
     code: "FLLAC",
     departments: [
-      { name: "Lettres Modernes" },
-      { name: "Sciences du Langage et de la Communication" },
-      { name: "Études Germaniques" },
-      { name: "Études Hispaniques" },
+      {
+        name: "Lettres Modernes",
+        filieres: ["Lettres Modernes", "Didactique du Français"],
+        subjects: [
+          // Seul cours vérifié à ce jour (maquette complète non récupérée) :
+          // syllabus officiel FLLAC — Département des Lettres Modernes,
+          // Mention Lettres, Spécialité Lettres Modernes, Licence, Semestre 6,
+          // UE THS1601 (indexé via docplayer.fr).
+          { title: "Théâtre et pratiques théâtrales au Bénin depuis 1990", ueCode: "THS1601", level: "L3", semester: "S2" },
+        ],
+      },
+      {
+        name: "Sciences du Langage et de la Communication",
+        filieres: ["Communication", "Description Linguistique", "Didactique des Langues", "Sociolinguistique"],
+      },
+      { name: "Études Germaniques", filieres: ["Allemand"] },
+      {
+        name: "Études Hispaniques",
+        filieres: ["Espagnol Civilisation Afro-Iberoaméricaine", "Espagnol Linguistique Appliquée", "Littérature Hispanique"],
+      },
       {
         name: "Anglais",
+        filieres: ["Anglais Études Africaines", "Anglais Études Américaines", "Anglais Études Britanniques", "Didactique Anglaise", "Linguistique Anglaise"],
         subjects: [
           // L1 — Semestre 1 (maquette 2024)
           { title: "Thème", level: "L1", semester: "S1" },
@@ -389,6 +447,9 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       "https://enseignementsuperieur.gouv.bj/uploads/universite_directory/85b712cd25f07f6b8487f34bbd4a8659.pdf",
       "https://www.scribd.com/document/785004602/Maquette-Anglais-Version-Finale-Du-05-Janvier-2024",
       "https://www.scribd.com/document/776832094/Emploi-du-temps-provisoire-SEMESTRE-3",
+      "https://cours.uac.bj/u/UyhNIEfzhMAqmXUEf_zP/",
+      "https://www.uac.bj/wp-content/uploads/2024/09/Cycle_licence_formation.pdf",
+      "https://docplayer.fr/215343152-Universite-d-abomey-calavi-uac-faculte-des-lettres-langues-arts-et-communication-fllac-departement-des-lettres-modernes.html",
     ],
   },
   {
@@ -396,14 +457,18 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     // créée en 2017 par scission de l'ex-FLASH).
     code: "FASHS",
     departments: [
-      { name: "Histoire et Archéologie" },
-      { name: "Géographie et Aménagement du Territoire" },
-      { name: "Sociologie et Anthropologie" },
-      { name: "Sciences de l’Éducation et de la Formation" },
-      { name: "Philosophie" },
-      { name: "Psychologie" },
+      { name: "Histoire et Archéologie", filieres: ["Histoire", "Archéologie", "Histoire de l’Art"] },
+      { name: "Géographie et Aménagement du Territoire", filieres: ["Aménagement du Territoire", "Géographie Humaine et Économique", "Géographie Physique", "Géomatique"] },
+      { name: "Sociologie et Anthropologie", filieres: ["Sociologie-Anthropologie de la Culture", "Sociologie-Anthropologie de la santé", "Sociologie-Anthropologie du Développement"] },
+      { name: "Sciences de l’Éducation et de la Formation", filieres: ["Sciences de l’Éducation et de la Formation", "Orientation Scolaire et Professionnelle"] },
+      { name: "Philosophie", filieres: ["Philosophie"] },
+      { name: "Psychologie", filieres: ["Psychologie", "Psychologie du Travail et des Organisations"] },
     ],
-    sources: ["https://www.uac.bj/ufr-entites-facultes-instituts-centres-uac/"],
+    filieres: ["Guidage Touristique", "Hôtellerie - Tourisme"],
+    sources: [
+      "https://www.uac.bj/ufr-entites-facultes-instituts-centres-uac/",
+      "https://www.uac.bj/wp-content/uploads/2024/09/Cycle_licence_formation.pdf",
+    ],
   },
   {
     // Sources : fiches de l'INJEPS (Porto-Novo) — deux filières :
@@ -411,8 +476,8 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     // de la Formation » relevait de la FASHS, pas de l'INJEPS.
     code: "INJEPS",
     departments: [
-      { name: "Sciences et Techniques des Activités Physiques et Sportives (STAPS)" },
-      { name: "Sciences et Techniques des Activités Socio-Éducatives (STASE)" },
+      { name: "Sciences et Techniques des Activités Physiques et Sportives (STAPS)", filieres: ["Éducation Physique et Sportive", "Entraînement Sportif"] },
+      { name: "Sciences et Techniques des Activités Socio-Éducatives (STASE)", filieres: ["Andragogie", "Développement Communautaire", "Récréologie"] },
     ],
     sources: [
       "https://legrandfrere.africa/etablissement/institut-national-de-la-jeunesse-de-leducation-physique-et-du-sport-injeps/",

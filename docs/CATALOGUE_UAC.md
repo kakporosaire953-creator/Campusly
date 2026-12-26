@@ -14,12 +14,12 @@
 |---|---|---|---|
 | FAST | 8 : Mathématiques, Physique, Chimie, Biologie Végétale, Zoologie, Génétique, Sciences de la Terre, Biochimie et Biologie Cellulaire | 8 licences (uac.bj) : Mathématiques, Physique, Chimie, Sciences Naturelles, Géologie, Biochimie, Biotechnologie alimentaire, Physiologie | — (à collecter) |
 | FASEG | 2 mentions depuis 2025-2026 : Sciences Économiques, Sciences de Gestion | 13 licences rattachées à leur mention (site officiel) | — (à collecter) |
-| FADESP | 3 : Droit Public, Droit Privé, Sciences Politiques | (mêmes intitulés) | — (à collecter) |
+| FADESP | 3 : Droit Public, Droit Privé, Sciences Politiques | (mêmes intitulés) | — (à collecter ; doc L1 repéré écarté : FDSE Parakou, voir ci-dessous) |
 | EPAC | 6 : Génie Civil, Génie Électrique, Génie Informatique et Télécommunications, Génie Mécanique et Énergétique, Génie Biomédical, Génie de l'Environnement | Mécanisation Agricole (rattachement à confirmer) | — (à collecter) |
 | FSS | 6 mentions : Médecine, Pharmacie, Odontostomatologie, ESAS, ESK, Nutrition et Diététique | (les mentions sont les filières) | — (à collecter ; cursus Bac+6/+7, niveaux à part) |
 | FSA | 5 : Production Végétale, Production Animale, Nutrition et Sciences et Technologies Alimentaires, Aménagement et Gestion de l'Environnement, Économie/Socio-Anthropologie/Communication pour le Développement Rural | — | — (à collecter) |
 | ENEAM | 5 : Statistique, Planification du Développement, Management des Organisations, Informatique, Expertise Comptable UEMOA | 10 filières (liste historique du ministère, à revalider) | — (à collecter) |
-| **FLLAC** | **6 : Lettres Modernes, Sciences du Langage et de la Communication, Études Germaniques, Études Hispaniques, Anglais, Arts** | Lettres Modernes, Sciences du Langage et de la Communication, Anglais, Allemand, Espagnol (guides MESRS) | **Anglais : maquette 2024 complète L1→M2, 119 matières** (voir ci-dessous) |
+| **FLLAC** | **6 : Lettres Modernes, Sciences du Langage et de la Communication, Études Germaniques, Études Hispaniques, Anglais, Arts** | Lettres Modernes, Sciences du Langage et de la Communication, Anglais, Allemand, Espagnol (guides MESRS) | **Anglais : maquette 2024 complète L1→M2, 119 matières ; LM : 1 cours vérifié (syllabus)** (voir ci-dessous) |
 | FASHS | 6 : Histoire et Archéologie, Géographie et Aménagement du Territoire, Sociologie et Anthropologie, Sciences de l'Éducation et de la Formation, Philosophie, Psychologie | (mêmes intitulés) | — (à collecter) |
 | INJEPS | 2 : STAPS, STASE (noms complets dans le catalogue) | (les deux filières) | — (à collecter) |
 
@@ -87,12 +87,45 @@ l'offre 2024 (parcours Linguistique / Littératures et Civilisations en
 L3 et master) ; le maintien d'une option Tourisme dans l'offre actuelle
 reste à confirmer auprès du département.
 
+## Plateforme officielle de cours — cours.uac.bj (inventaire FLLAC)
+
+La plateforme officielle de cours de l'UAC (cours.uac.bj) publie, pour
+chaque licence de recherche FLLAC, des dossiers de cours par semestre :
+
+| Licence de recherche (FLLAC) | Sem. 1-2 | Sem. 3-4 | Sem. 5-6 |
+|---|---|---|---|
+| Allemand (Études Germaniques) | 21 documents | 17 | 17 |
+| Anglais | 23 | 16 | 22 |
+| Espagnol (Études Hispaniques) | 12 | 10 | 10 |
+| Lettres Modernes | 17 | 16 | 7 |
+| Linguistique (Sciences du Langage et de la Communication) | 11 | 13 | 18 |
+
+Ces nombres sont des **documents de cours** (un par matière/UE, plus
+éventuellement des syllabus), pas des nombres de matières : ils servent
+d'inventaire-cible pour la collecte. La plateforme renvoie HTTP 500 à nos
+outils d'exploration automatique : récupération à faire via un navigateur
+humain ou un relais étudiant FLLAC (téléchargement des dossiers).
+
+Seul un cours a pu être vérifié à ce jour hors Anglais, depuis son syllabus
+officiel indexé (docplayer.fr) : **« Théâtre et pratiques théâtrales au
+Bénin depuis 1990 »**, Lettres Modernes, Licence Semestre 6, UE `THS1601`
+(4 crédits). Il est intégré au catalogue comme premier jalon LM.
+
+### Document écarté : la « maquette L1 Droit » repérée sur Scribd
+
+Le document « MAQUETTE L1 DROIT — NOUVELLE OFFRE 2024-2025 » (Scribd
+826433508) porte l'en-tête « Faculté FDSE, Domaine Sciences Juridiques,
+Mention Droit, Spécialité Droit Public/Privé ». FDSE désigne la Faculté de
+Droit et des Sciences Économiques de l'**Université de Parakou**, pas la
+FADESP de l'UAC : le document n'a donc **pas** été intégré. La maquette
+L1 de la FADESP reste à récupérer (même démarche que pour l'Anglais).
+
 ## Limites connues (rien n'est inventé)
 
 1. **Matières des 9 autres facultés et des 5 autres départements FLLAC** :
    les maquettes officielles (UE par semestre) ne sont pas publiées en accès
    libre de façon exploitable. Le catalogue les laisse vides — l'interface
-   doit afficher un état vide honnête plutôt que des matières fictives. Pour l'Anglais, les codes d'UE de la maquette 2024 et la bascule complète des cohortes restent à confirmer sur un PDF propre de la maquette.
+   doit afficher un état vide honnête plutôt que des matières fictives. Pour l'Anglais, les codes d'UE de la maquette 2024 et la bascule complète des cohortes restent à confirmer sur un PDF propre de la maquette. La plateforme officielle cours.uac.bj est inaccessible depuis nos outils automatiques (HTTP 500) : ses dossiers de cours FLLAC n'ont pas pu être moissonnés et restent à récupérer via un navigateur humain ou un relais sur place.
 2. **EPAC** : la page « programmes » du site officiel est chargée en
    JavaScript ; la liste des 13 filières n'a pas pu être lue en entier.
    La décomposition en 6 départements vient de la présentation publique de
@@ -107,16 +140,19 @@ reste à confirmer auprès du département.
 
 ## Prochaines collectes conseillées (par ordre de priorité)
 
-1. **Validation + maquettes FLLAC restantes** : faire valider la maquette
-   Anglais 2024 par le département et obtenir son PDF propre (pour les
-   codes d'UE) ; demander les listes d'UE par niveau/semestre pour
-   Lettres Modernes, Sciences du Langage et de la Communication, Études
-   Germaniques, Études Hispaniques et Arts. Documents étudiants déjà
-   récupérés sur ce chantier : maquette Anglais 2024 (785004602), emploi
-   du temps 2024-2025 (776832094), maquette 2019 historique (622460250),
-   listes L1/L2 ancienne génération (856036842, 884477659).
-2. **FADESP** : une maquette L1 Droit 2024-2025 est déjà repérée
-   (Scribd 826433508) — bon premier terrain hors FLLAC.
+1. **Dossiers FLLAC sur cours.uac.bj + validation Anglais** : récupérer
+   via un navigateur humain ou un relais étudiant les dossiers de cours
+   des licences de recherche FLLAC (inventaire ci-dessus : Allemand,
+   Espagnol, Lettres Modernes, Linguistique restent presque entiers ;
+   Anglais déjà couvert par la maquette 2024). Faire valider la maquette
+   Anglais 2024 par le département et obtenir son PDF propre (codes d'UE).
+   Déjà récupérés sur ce chantier : maquette Anglais 2024 (785004602),
+   emploi du temps 2024-2025 (776832094), maquette 2019 historique
+   (622460250), syllabus LM THS1601 (docplayer), listes ancienne génération
+   (856036842, 884477659).
+2. **FADESP** : récupérer la vraie maquette L1 de l'UAC (le document
+   Scribd repéré est celui de la FDSE de Parakou — écarté, voir
+   ci-dessus). Même méthode : cours.uac.bj ou relais étudiant FADESP.
 3. **Chaque faculté ensuite** : même méthode — maquette officielle ou
    emploi du temps publié, puis validation par un relais sur place
    (secrétariat de département ou association d'étudiants).
@@ -136,5 +172,11 @@ reste à confirmer auprès du département.
   https://www.scribd.com/document/785004602/Maquette-Anglais-Version-Finale-Du-05-Janvier-2024
 - FLLAC — Emploi du temps Anglais 2024-2025, Semestre 3 (en-tête officiel du département) :
   https://www.scribd.com/document/776832094/Emploi-du-temps-provisoire-SEMESTRE-3
+- UAC — Plateforme officielle de cours (dossiers par licence de recherche FLLAC) :
+  https://cours.uac.bj/u/UyhNIEfzhMAqmXUEf_zP/
+- UAC — Liste des formations de licence professionnelles exécutées en 2022-2023 (Service des Statistiques) :
+  https://www.uac.bj/wp-content/uploads/2024/09/Cycle_licence_formation.pdf
+- FLLAC/LM — Syllabus « Théâtre et pratiques théâtrales au Bénin depuis 1990 » (UE THS1601, indexé via docplayer) :
+  https://docplayer.fr/215343152-Universite-d-abomey-calavi-uac-faculte-des-lettres-langues-arts-et-communication-fllac-departement-des-lettres-modernes.html
 - Annuaire statistique UAC 2023-2024 (effectifs par faculté/filière) :
   https://recherche-universitaire.uac.bj/wp-content/uploads/2026/01/Annuaire_Statistiques_UAC_2023_2024_VP_31_12_2025.pdf
