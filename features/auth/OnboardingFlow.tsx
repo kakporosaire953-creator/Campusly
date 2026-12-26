@@ -1,18 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES, type FacultyCode } from "@/types";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const SUBJECTS = [
+const TECH_SUBJECTS = [
   { id: "algorithmique", label: "Algorithmique", icon: "fa-solid fa-code" },
   { id: "bdd", label: "Bases de données", icon: "fa-solid fa-database" },
   { id: "reseaux", label: "Réseaux", icon: "fa-solid fa-network-wired" },
   { id: "se", label: "Systèmes d'exploitation", icon: "fa-solid fa-microchip" },
   { id: "analyse", label: "Analyse", icon: "fa-solid fa-square-root-variable" },
   { id: "proba", label: "Probabilités", icon: "fa-solid fa-chart-simple" },
+];
+
+/* Centres d'intérêt génériques pour l'ouverture FLLAC (pas des intitulés
+   d'UE du catalogue : ce sont des préférences de révision déclaratives). */
+const LETTRES_SUBJECTS = [
+  { id: "grammaire", label: "Grammaire & linguistique", icon: "fa-solid fa-language" },
+  { id: "litterature", label: "Littérature", icon: "fa-solid fa-book-open" },
+  { id: "civilisation", label: "Civilisation & culture", icon: "fa-solid fa-landmark" },
+  { id: "traduction", label: "Traduction", icon: "fa-solid fa-font" },
+  { id: "redaction", label: "Rédaction & expression", icon: "fa-solid fa-pen-nib" },
+  { id: "oral", label: "Expression orale", icon: "fa-solid fa-microphone" },
 ];
 
 const GOALS = [
@@ -27,17 +38,23 @@ const GOALS = [
  * En production, elles seront envoyées à `PATCH /api/me/profile`.
  */
 export function OnboardingFlow() {
-  const { user } = useSession();
+  const { user, status } = useSession();
   const router = useRouter();
   const { toast } = useToast();
+
+  // L'onboarding suit l'inscription : sans session, retour à la connexion.
+  useEffect(() => {
+    if (status === "anonymous") router.replace(`/auth?next=${encodeURIComponent("/onboarding")}`);
+  }, [status, router]);
 
   const isTeacher = user?.role === "teacher";
   const totalSteps = isTeacher ? 3 : 4;
   const [step, setStep] = useState(1);
-  const [faculty, setFaculty] = useState<FacultyCode>(user?.faculty ?? "FAST");
+  const [faculty, setFaculty] = useState<FacultyCode>(user?.faculty ?? "FLLAC");
+  const subjectOptions = faculty === "FLLAC" ? LETTRES_SUBJECTS : TECH_SUBJECTS;
   const [department, setDepartment] = useState(user?.department ?? "");
   const [level, setLevel] = useState("L2");
-  const [subjects, setSubjects] = useState<string[]>(["algorithmique"]);
+  const [subjects, setSubjects] = useState<string[]>(user?.faculty === "FLLAC" ? [] : ["algorithmique"]);
   const [goal, setGoal] = useState("revision");
 
   const progress = useMemo(() => Math.round((step / totalSteps) * 100), [step, totalSteps]);
@@ -169,7 +186,7 @@ export function OnboardingFlow() {
               Sélectionnez les matières sur lesquelles vous souhaitez vous concentrer.
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 8 }}>
-              {SUBJECTS.map((subject) => {
+              {subjectOptions.map((subject) => {
                 const selected = subjects.includes(subject.id);
                 return (
                   <button

@@ -11,7 +11,7 @@ import type {
   NotificationServiceContract,
 } from "@/types";
 import { DEMO_NOTIFICATIONS, DEMO_NOTIFICATION_PREFERENCES } from "./mocks/fixtures/notifications";
-import { demoDelay, demoStore } from "./mocks/store";
+import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const LIST_KEY = "notifications";
 const PREFS_KEY = "notification-preferences";
@@ -46,6 +46,22 @@ class NotificationService implements NotificationServiceContract {
       LIST_KEY,
       this.all().map((item) => ({ ...item, read: true })),
     );
+  }
+
+  /** Crée une notification locale (ex. bienvenue à l'inscription). */
+  async createLocal(entry: {
+    type: AppNotification["type"];
+    title: string;
+    message: string;
+    href?: string;
+  }): Promise<void> {
+    const notification: AppNotification = {
+      id: uid("notif"),
+      read: false,
+      createdAt: nowIso(),
+      ...entry,
+    };
+    demoStore.write(LIST_KEY, [notification, ...this.all()]);
   }
 
   async preferences(): Promise<NotificationPreferences> {

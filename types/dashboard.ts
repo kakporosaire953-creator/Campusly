@@ -45,7 +45,6 @@ export interface LearnerDashboard {
 export interface TeacherClassSummary {
   classroom: Classroom;
   average: number | null;
-  strugglingCount: number;
   pendingSubmissions: number;
 }
 
@@ -59,7 +58,14 @@ export interface TeacherDashboard {
     pendingReviews: number;
   };
   alerts: Array<{ id: string; title: string; message: string; tone: "warning" | "info" | "danger" }>;
-  recentCopies: Array<{ id: string; studentName: string; compositionTitle: string; scoreOn20: number; submittedAt: string }>;
+  recentCopies: Array<{
+    id: string;
+    studentName: string;
+    compositionTitle: string;
+    scoreOn20: number;
+    submittedAt: string;
+    validation: "auto_graded" | "pending_review" | "validated";
+  }>;
 }
 
 export interface AdminOverview {

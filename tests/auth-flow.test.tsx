@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { authService } = await import("@/services/authService");
+const { notificationService } = await import("@/services/notificationService");
 const { SessionProvider } = await import("@/features/auth/SessionProvider");
 const { AppShell } = await import("@/components/layout/AppShell");
 const { AuthForms } = await import("@/features/auth/AuthForms");
@@ -148,6 +149,38 @@ describe("comptes locaux (aucun compte démo)", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"), { timeout: 3000 });
     expect(push.mock.calls.flat().join(" ")).not.toContain("evil.example");
+  });
+
+  it("crédits à zéro au départ et notification de bienvenue", async () => {
+    const registered = await authService.register({ ...LEARNER });
+    expect(registered.user.credits).toBe(0);
+
+    const notifications = await notificationService.list();
+    expect(notifications.unread).toBeGreaterThanOrEqual(1);
+    expect(notifications.items[0]?.title).toContain("Bienvenue");
+  });
+
+  it("changement de mot de passe puis suppression de compte", async () => {
+    await authService.register({ ...LEARNER });
+
+    await expect(authService.changePassword("mauvais", "nouveau-mot-de-passe")).rejects.toThrow();
+    await authService.changePassword(LEARNER.password, "nouveau-mot-de-passe");
+
+    await authService.logout();
+    await expect(
+      authService.login({ identifier: LEARNER.email, password: LEARNER.password }),
+    ).rejects.toThrow();
+    const relogged = await authService.login({
+      identifier: LEARNER.email,
+      password: "nouveau-mot-de-passe",
+    });
+    expect(relogged.user.email).toBe(LEARNER.email);
+
+    await authService.deleteAccount();
+    expect(await authService.getSession()).toBeNull();
+    await expect(
+      authService.login({ identifier: LEARNER.email, password: "nouveau-mot-de-passe" }),
+    ).rejects.toThrow();
   });
 
   it("aucun bouton « explorer sans compte » ni mention de comptes démo", async () => {

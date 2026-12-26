@@ -80,6 +80,16 @@ export function ProfileView() {
         actions={<RoleBadge role={user.role} />}
       />
 
+      {!user.department ? (
+        <Card>
+          <CardHeader title="Complétez votre département" icon="fa-solid fa-building-columns" />
+          <p style={{ fontSize: "0.86rem", color: "var(--text-2)", lineHeight: 1.6, margin: 0 }}>
+            Votre département n&apos;est pas renseigné : vos recommandations d&apos;épreuves et de révisions
+            restent génériques. Indiquez-le dans « Modifier mes informations » ci-dessous.
+          </p>
+        </Card>
+      ) : null}
+
       <div className="grid-2" style={{ alignItems: "start" }}>
         <Card>
           <div className="row" style={{ gap: 16, marginBottom: 18 }}>
@@ -91,7 +101,7 @@ export function ProfileView() {
               <p style={{ fontSize: "0.8rem", color: "var(--text-2)", margin: "2px 0 6px" }}>{user.email}</p>
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 <Badge tone="neutral">{user.faculty}</Badge>
-                <Badge tone="neutral">{user.department}</Badge>
+                {user.department ? <Badge tone="neutral">{user.department}</Badge> : null}
                 {user.matricule ? <Badge tone="neutral">#{user.matricule}</Badge> : null}
                 {user.teacherStatus === "verified" ? (
                   <Badge tone="success" icon="fa-solid fa-circle-check">

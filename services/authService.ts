@@ -29,6 +29,7 @@ import type {
 } from "@/types";
 import { ApiError } from "./api/client";
 import { computeLevel } from "./mocks/fixtures/users";
+import { notificationService } from "./notificationService";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const SESSION_KEY = "session";
@@ -188,12 +189,19 @@ class AuthService implements AuthServiceContract {
       photoUrl: undefined,
       level: computeLevel(0),
       streakDays: 0,
-      credits: 50,
+      credits: 0,
       joinedAt: nowIso(),
       password: input.password,
     };
 
-    return this.persist(account);
+    const session = this.persist(account);
+    await notificationService.createLocal({
+      type: "system",
+      title: `Bienvenue sur Campusly, ${account.prenom} !`,
+      message: "Votre compte est prêt : explorez la bibliothèque d'épreuves et vos révisions.",
+      href: "/dashboard",
+    });
+    return session;
   }
 
   async logout(): Promise<void> {
@@ -246,6 +254,44 @@ class AuthService implements AuthServiceContract {
     const updated: StoredAccount = { ...account, ...input };
     this.persist(updated);
     return toProfile(updated);
+  }
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await demoDelay(250);
+    if (!newPassword || newPassword.length < 8) {
+      throw ApiError.of("VALIDATION", "Le nouveau mot de passe est invalide.", {
+        newPassword: "8 caractères minimum",
+      });
+    }
+    const current = await this.getSession();
+    if (!current) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    const account = this.accountById(current.user.id);
+    if (!account) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    if (currentPassword !== account.password) {
+      throw ApiError.of("VALIDATION", "Le mot de passe actuel est incorrect.", {
+        currentPassword: "Mot de passe actuel incorrect",
+      });
+    }
+    this.persist({ ...account, password: newPassword });
+  }
+
+  async deleteAccount(): Promise<void> {
+    await demoDelay(200);
+    const current = await this.getSession();
+    if (!current) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    this.saveAccounts(this.accounts().filter((account) => account.id !== current.user.id));
+    this.purgeSession();
+  }
+
+  /** Compteurs des comptes inscrits sur cet appareil (sans backend). */
+  localCounts(): { users: number; learners: number; teachers: number; pendingTeacherRequests: number } {
+    const accounts = this.accounts();
+    return {
+      users: accounts.length,
+      learners: accounts.filter((account) => account.role === "learner").length,
+      teachers: accounts.filter((account) => account.role === "teacher").length,
+      pendingTeacherRequests: accounts.filter((account) => account.teacherStatus === "pending").length,
+    };
   }
 }
 

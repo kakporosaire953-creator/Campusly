@@ -27,7 +27,15 @@ const COPIES_KEY = "composition-copies";
 class CompositionService implements CompositionServiceContract {
   async list(): Promise<Composition[]> {
     await demoDelay();
-    return DEMO_COMPOSITIONS;
+    // La composition de démonstration (FAST, algorithmique) n'est proposée
+    // qu'aux profils FAST et aux enseignants : l'ouverture se fait en FLLAC,
+    // un étudiant FLLAC ne doit pas la voir dans ses compositions à venir.
+    // Elle reste joignable par son code (DEMO26) via findByCode.
+    const session = await authService.getSession();
+    if (!session || session.user.role === "teacher" || session.user.faculty === "FAST") {
+      return DEMO_COMPOSITIONS;
+    }
+    return DEMO_COMPOSITIONS.filter((item) => !item.id.startsWith("demo-"));
   }
 
   async getById(id: string): Promise<Composition> {
@@ -118,6 +126,18 @@ class CompositionService implements CompositionServiceContract {
     await demoDelay(90);
     const copies = [...demoStore.read<CompositionCopy[]>(COPIES_KEY, []), ...DEMO_COPIES];
     return compositionId ? copies.filter((copy) => copy.compositionId === compositionId) : copies;
+  }
+
+  /** Décision de l'enseignant sur une copie locale : validée ou non validée. */
+  async reviewCopy(id: string, decision: "validated" | "auto_graded"): Promise<CompositionCopy> {
+    await demoDelay(120);
+    const copies = demoStore.read<CompositionCopy[]>(COPIES_KEY, []);
+    const index = copies.findIndex((item) => item.id === id);
+    if (index < 0) throw ApiError.of("NOT_FOUND", "Copie introuvable.");
+    const updated = [...copies];
+    updated[index] = { ...updated[index], validation: decision };
+    demoStore.write(COPIES_KEY, updated);
+    return updated[index];
   }
 }
 

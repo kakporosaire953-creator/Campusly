@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useAsync } from "@/hooks/useAsync";
 import { userService } from "@/services/userService";
@@ -12,6 +13,7 @@ import { ErrorState, LoadingGrid, EmptyState } from "@/components/ui/States";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { formatDateFr } from "@/services/mocks/store";
+import { useSession } from "@/features/auth/SessionProvider";
 
 type Decision = "approved" | "rejected" | null;
 
@@ -23,10 +25,34 @@ type Decision = "approved" | "rejected" | null;
  * (`admin`) et journalisée.
  */
 export function AdminPanel() {
+  const { user: sessionUser, status: sessionStatus } = useSession();
   const { data, status, error, reload } = useAsync(() => userService.getAdminOverview(), []);
   const { toast } = useToast();
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [pendingAction, setPendingAction] = useState<{ id: string; title: string; decision: Exclude<Decision, null> } | null>(null);
+
+  // Garde d'accès : le panel ne s'ouvre que pour un compte administrateur.
+  if (sessionStatus === "loading") {
+    return <LoadingGrid count={4} />;
+  }
+
+  if (sessionUser?.role !== "admin") {
+    return (
+      <div className="stack" style={{ gap: 24 }}>
+        <PageHeader title="Panel administrateur" subtitle="Accès réservé aux administrateurs." />
+        <Card>
+          <CardHeader title="Accès refusé" icon="fa-solid fa-lock" />
+          <p style={{ fontSize: "0.88rem", color: "var(--text-2)", lineHeight: 1.6 }}>
+            Ce panel est réservé aux comptes administrateurs, créés côté serveur : aucun compte
+            administrateur ne peut être créé depuis le site pour l&apos;instant.
+          </p>
+          <div className="row" style={{ gap: 10, marginTop: 14 }}>
+            <Link href="/dashboard" className="btn btn-outline btn-sm">Retour à mon espace</Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (status === "loading" || status === "idle") {
     return (
@@ -74,13 +100,14 @@ export function AdminPanel() {
           color: "var(--text-2)",
         }}
       >
-        <strong style={{ color: "var(--text-1)" }}>Rappel de sécurité :</strong> dans cette version, le statut
-        administrateur est un simple sélecteur d&apos;interface. En production, l&apos;accès sera contrôlé par le
-        serveur (rôle `admin` + journal d&apos;audit) — un contrôle côté navigateur ne protège rien.
+        <strong style={{ color: "var(--text-1)" }}>Périmètre local :</strong> sans backend, seuls les comptes
+        inscrits sur cet appareil sont comptabilisés ci-dessous, et seuls les comptes administrateurs
+        (créés côté serveur) peuvent ouvrir ce panel. En production, chaque action sera autorisée et
+        journalisée côté serveur.
       </div>
 
       <div className="stats-grid" style={{ marginBottom: 0 }}>
-        <StatCard label="Utilisateurs" value={data.totals.users} icon="fa-solid fa-users" tone="blue" hint={`${data.totals.learners} étudiants · ${data.totals.teachers} enseignants`} />
+        <StatCard label="Utilisateurs" value={data.totals.users} icon="fa-solid fa-users" tone="blue" hint={`${data.totals.learners} étudiants · ${data.totals.teachers} enseignants (sur cet appareil)`} />
         <StatCard label="Contributions en attente" value={data.contributions.pending} icon="fa-solid fa-inbox" tone="orange" />
         <StatCard label="Contributions publiées" value={data.contributions.approved} icon="fa-solid fa-circle-check" tone="green" />
         <StatCard label="Demandes enseignant" value={data.totals.pendingTeacherRequests} icon="fa-solid fa-user-clock" tone="purple" />

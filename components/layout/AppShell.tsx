@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { appNav, roleLabelKeys } from "@/config/site";
 import { useSession } from "@/features/auth/SessionProvider";
-import { Button } from "@/components/ui/Button";
 import { CreditsPill } from "@/components/navigation/CreditsPill";
 import { NotificationBell } from "@/components/navigation/NotificationBell";
 import { Logo } from "@/components/shared/CampuslyLogo";
@@ -197,14 +196,6 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
             <PreferencesPanel />
             <CreditsPill />
             <NotificationBell />
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              label={t("app.logout")}
-              onClick={handleLogout}
-              icon="fa-solid fa-arrow-right-from-bracket"
-            />
           </div>
         </header>
 
