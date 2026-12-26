@@ -4,9 +4,12 @@ name: Collecte PAESE — copies locales
 # Campusly serve ses propres copies (public/documents/paese/). Le sandbox
 # de développement ne peut pas joindre bu-uac.org ; les runners GitHub, si.
 #
-# Déclenchement manuel : Actions -> « Collecte PAESE — copies locales ».
-#   mode=measure : mesure le poids total (aucune écriture)
-#   mode=collect : télécharge, bascule les fixtures, committe et pousse
+# Déclenchements (le dispatch API exige le workflow sur la branche par
+# défaut, d'où la voie « push » sur cette branche) :
+#   - push touchant le workflow ou le script : mesure des tailles ;
+#   - push ajoutant le fichier sentinelle scripts/.collect-trigger :
+#     téléchargement des copies, bascule des fixtures, commit + push ;
+#   - manuel (workflow_dispatch, si le workflow est un jour sur main).
 
 on:
   workflow_dispatch:
@@ -19,6 +22,12 @@ on:
         options:
           - measure
           - collect
+  push:
+    branches: [arena/6f619282-campusly]
+    paths:
+      - '.github/workflows/collect-paese.yml'
+      - 'scripts/collect-paese.py'
+      - 'scripts/.collect-trigger'
 
 permissions:
   contents: write
@@ -32,6 +41,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: arena/6f619282-campusly
+          fetch-depth: 0
+
+      - name: Choisir le mode
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -qx 'scripts/.collect-trigger'; then
+            echo "mode=collect" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=measure" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Python
         uses: actions/setup-python@v5
@@ -39,15 +60,15 @@ jobs:
           python-version: "3.12"
 
       - name: Mesurer le poids des fichiers PAESE
-        if: inputs.mode == 'measure'
+        if: steps.decide.outputs.mode == 'measure'
         run: python3 scripts/collect-paese.py --check-size
 
       - name: Télécharger les copies locales
-        if: inputs.mode == 'collect'
+        if: steps.decide.outputs.mode == 'collect'
         run: python3 scripts/collect-paese.py --collect
 
       - name: Committer et pousser les copies
-        if: inputs.mode == 'collect'
+        if: steps.decide.outputs.mode == 'collect'
         run: |
           git config user.name "Campusly Bot"
           git config user.email "bot@users.noreply.github.com"
