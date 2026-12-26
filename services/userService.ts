@@ -22,6 +22,7 @@ import { classroomService } from "./classroomService";
 import { compositionService } from "./compositionService";
 import { examService } from "./examService";
 import { quizService } from "./quizService";
+import { notificationService } from "./notificationService";
 import { demoDelay } from "./mocks/store";
 import { STRONG_TOPICS, WEAK_TOPICS, WEEKLY_GOAL, computeLevel } from "./mocks/fixtures/users";
 import { ApiError } from "./api/client";
@@ -42,6 +43,10 @@ class UserService {
     ]);
 
     const lastAttempt = attempts[0] ?? quizService.lastAttempt();
+
+    // Boucle de retour : signaler les épreuves publiées depuis la dernière
+    // visite dans la faculté de l'étudiant (référence posée au 1er passage).
+    await notificationService.syncNewExamsForUser(session.user).catch(() => 0);
 
     return {
       user: { ...session.user, level: computeLevel(session.user.level.xp) },

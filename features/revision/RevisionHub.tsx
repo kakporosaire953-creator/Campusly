@@ -14,6 +14,8 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { quizService } from "@/services/quizService";
 import { DEMO_SUMMARY } from "@/services/mocks/fixtures/quizzes";
 import { QuizRunner } from "./QuizRunner";
+import { DailyChallenge } from "./DailyChallenge";
+import { StudyPlan } from "./StudyPlan";
 
 const MODES: Array<{ id: LearningMode; label: string; icon: string; description: string }> = [
   { id: "qcm", label: "Mode 1 · QCM", icon: "fa-solid fa-list-check", description: "Questions à choix multiples avec correction immédiate." },
@@ -120,6 +122,11 @@ export function RevisionHub() {
           </>
         }
       />
+
+      <div className="grid-2" style={{ alignItems: "start" }}>
+        <DailyChallenge />
+        <StudyPlan />
+      </div>
 
       <div
         style={{

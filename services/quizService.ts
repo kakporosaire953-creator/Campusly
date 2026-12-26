@@ -20,6 +20,9 @@ import type {
 } from "@/types";
 import { ApiError } from "./api/client";
 import { DEMO_QUIZ_BANK, DEMO_QUIZZES } from "./mocks/fixtures/quizzes";
+import { computeLevel } from "./mocks/fixtures/users";
+import { authService } from "./authService";
+import { computeStreakDays } from "./retentionService";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const GENERATED_KEY = "quizzes";
@@ -117,7 +120,24 @@ class QuizService implements QuizServiceContract {
     };
 
     const attempts = demoStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
-    demoStore.write(ATTEMPTS_KEY, [result, ...attempts].slice(0, 30));
+    const stored = [result, ...attempts].slice(0, 30);
+    demoStore.write(ATTEMPTS_KEY, stored);
+
+    // Progression réelle : les points du quiz alimentent l'XP du profil et
+    // la série se recalcule depuis les tentatives (jours calendaires
+    // consécutifs). Sans session locale, la tentative reste conservée.
+    try {
+      const session = await authService.getSession();
+      if (session) {
+        const xp = (session.user.level?.xp ?? 0) + score;
+        await authService.updateProfile({
+          level: computeLevel(xp),
+          streakDays: computeStreakDays(stored.map((attempt) => attempt.completedAt)),
+        });
+      }
+    } catch {
+      /* compte local absent ou expiré : aucune progression à mettre à jour */
+    }
     return result;
   }
 

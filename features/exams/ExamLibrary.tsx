@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
 import { formatDateFr } from "@/services/mocks/store";
+import { ExamWhatsAppShare } from "./WhatsAppShare";
 
 const PAGE_SIZE = 9;
 
@@ -414,9 +415,12 @@ function ExamCard({
         <span style={{ fontSize: "0.72rem", color: "var(--text-2)" }}>
           {exam.pages ? `${exam.pages} p. · ` : ""}{exam.downloads} vues
         </span>
-        <Link href={`/dashboard/epreuves/${exam.id}`} className="btn btn-ghost btn-sm">
-          Ouvrir la fiche
-        </Link>
+        <div className="row" style={{ gap: 6, alignItems: "center" }}>
+          <ExamWhatsAppShare exam={exam} iconOnly />
+          <Link href={`/dashboard/epreuves/${exam.id}`} className="btn btn-ghost btn-sm">
+            Ouvrir la fiche
+          </Link>
+        </div>
       </div>
       <div style={{ fontSize: "0.68rem", color: "var(--text-3)" }}>Publié le {formatDateFr(exam.publishedAt)}</div>
     </article>
