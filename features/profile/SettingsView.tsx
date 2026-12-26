@@ -3,7 +3,10 @@
 import { useState } from "react";
 import type { NotificationPreferences } from "@/types";
 import { notificationService } from "@/services/notificationService";
+import { useSession } from "@/features/auth/SessionProvider";
 import { authService } from "@/services/authService";
+import { ApiError } from "@/services/api/client";
+import { demoStore } from "@/services/mocks/store";
 import { classroomService } from "@/services/classroomService";
 import { examService } from "@/services/examService";
 import { quizService } from "@/services/quizService";
@@ -26,7 +29,23 @@ const PREFERENCE_LABELS: Array<{ key: keyof NotificationPreferences; label: stri
 export function SettingsView() {
   const preferences = useAsync(() => notificationService.preferences(), []);
   const { toast } = useToast();
+  const { logout } = useSession();
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const inputStyle = {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "var(--r-md)",
+    border: "1px solid var(--border)",
+    background: "var(--surface-2)",
+    color: "var(--text-1)",
+    boxSizing: "border-box" as const,
+  };
 
   const toggle = async (key: keyof NotificationPreferences) => {
     if (!preferences.data) return;
@@ -37,6 +56,26 @@ export function SettingsView() {
       toast("Préférence enregistrée sur cet appareil.", "info");
     } finally {
       setSavingKey(null);
+    }
+  };
+
+  const submitPassword = async () => {
+    setPwError("");
+    if (newPassword !== confirmPassword) {
+      setPwError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast("Mot de passe mis à jour sur cet appareil.", "success");
+    } catch (cause) {
+      setPwError(cause instanceof ApiError ? cause.message : "Changement impossible.");
+    } finally {
+      setPwSaving(false);
     }
   };
 
@@ -89,7 +128,7 @@ export function SettingsView() {
                         width: 20,
                         height: 20,
                         borderRadius: "50%",
-                        background: "#fff",
+                        background: "var(--bg)",
                         boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
                         transition: "left 0.15s",
                       }}
@@ -132,13 +171,12 @@ export function SettingsView() {
           <Button
             variant="outline"
             size="sm"
-            icon="fa-solid fa-rotate-left"
+            icon="fa-solid fa-right-from-bracket"
             onClick={() => {
-              authService.resetDemo();
-              toast("Espace local réinitialisé.", "info");
+              void logout();
             }}
           >
-            Réinitialiser la session
+            Fermer la session
           </Button>
           <Button
             variant="ghost"
@@ -169,6 +207,76 @@ export function SettingsView() {
             }}
           >
             Vérifier les classrooms
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Mot de passe" subtitle="Pour la connexion sur cet appareil (compte local)" icon="fa-solid fa-key" />
+        <div style={{ display: "grid", gap: 12, maxWidth: 420 }}>
+          <label style={{ display: "grid", gap: 6, fontSize: "0.82rem", fontWeight: 700, color: "var(--text-1)" }}>
+            Mot de passe actuel
+            <input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} style={inputStyle} autoComplete="current-password" />
+          </label>
+          <label style={{ display: "grid", gap: 6, fontSize: "0.82rem", fontWeight: 700, color: "var(--text-1)" }}>
+            Nouveau mot de passe (8 caractères minimum)
+            <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} style={inputStyle} autoComplete="new-password" />
+          </label>
+          <label style={{ display: "grid", gap: 6, fontSize: "0.82rem", fontWeight: 700, color: "var(--text-1)" }}>
+            Confirmation
+            <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} style={inputStyle} autoComplete="new-password" />
+          </label>
+        </div>
+        {pwError ? (
+          <p role="alert" style={{ color: "var(--brand-danger)", fontSize: "0.82rem", marginTop: 10 }}>{pwError}</p>
+        ) : null}
+        <div style={{ marginTop: 14 }}>
+          <Button variant="outline" size="sm" icon="fa-solid fa-key" onClick={() => void submitPassword()} disabled={pwSaving}>
+            {pwSaving ? "Enregistrement…" : "Changer le mot de passe"}
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Zone sensible" subtitle="Actions définitives, sur cet appareil uniquement" icon="fa-solid fa-triangle-exclamation" />
+        <p style={{ fontSize: "0.82rem", color: "var(--text-2)", lineHeight: 1.6, marginBottom: 12 }}>
+          Supprimer votre compte efface son inscription de cet appareil : la connexion avec cet e-mail ou ce
+          matricule ne sera plus possible ici. Effacer toutes les données locales réinitialise favoris, quiz,
+          classrooms et compositions enregistrés dans ce navigateur.
+        </p>
+        <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+          {confirmDelete ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="fa-solid fa-trash"
+                onClick={async () => {
+                  await authService.deleteAccount();
+                  await logout();
+                }}
+              >
+                Confirmer la suppression du compte
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+                Annuler
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" size="sm" icon="fa-solid fa-user-xmark" onClick={() => setConfirmDelete(true)}>
+              Supprimer mon compte
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="fa-solid fa-eraser"
+            onClick={() => {
+              demoStore.resetAll();
+              void logout();
+            }}
+          >
+            Effacer toutes les données locales
           </Button>
         </div>
       </Card>

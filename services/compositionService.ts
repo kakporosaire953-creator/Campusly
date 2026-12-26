@@ -19,6 +19,7 @@ import type {
 } from "@/types";
 import { ApiError } from "./api/client";
 import { DEMO_COMPOSITIONS, DEMO_COPIES } from "./mocks/fixtures/compositions";
+import { authService } from "./authService";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const COPIES_KEY = "composition-copies";
@@ -26,7 +27,15 @@ const COPIES_KEY = "composition-copies";
 class CompositionService implements CompositionServiceContract {
   async list(): Promise<Composition[]> {
     await demoDelay();
-    return DEMO_COMPOSITIONS;
+    // La composition de démonstration (FAST, algorithmique) n'est proposée
+    // qu'aux profils FAST et aux enseignants : l'ouverture se fait en FLLAC,
+    // un étudiant FLLAC ne doit pas la voir dans ses compositions à venir.
+    // Elle reste joignable par son code (DEMO26) via findByCode.
+    const session = await authService.getSession();
+    if (!session || session.user.role === "teacher" || session.user.faculty === "FAST") {
+      return DEMO_COMPOSITIONS;
+    }
+    return DEMO_COMPOSITIONS.filter((item) => !item.id.startsWith("demo-"));
   }
 
   async getById(id: string): Promise<Composition> {
@@ -52,6 +61,7 @@ class CompositionService implements CompositionServiceContract {
   async submit(input: CompositionAttemptInput): Promise<CompositionCopy> {
     await demoDelay(650);
     const composition = await this.getById(input.compositionId);
+    const session = await authService.getSession();
 
     const perQuestion = Math.round((composition.totalPoints / Math.max(1, composition.questions.length)) * 10) / 10;
 
@@ -91,8 +101,8 @@ class CompositionService implements CompositionServiceContract {
       id: uid("copy"),
       compositionId: composition.id,
       compositionTitle: composition.title,
-      studentName: "Rosaire Kakpo",
-      matricule: "23180001",
+      studentName: session ? `${session.user.prenom} ${session.user.nom}` : "Étudiant",
+      matricule: session?.user.matricule ?? "",
       submittedAt: nowIso(),
       scoreOn20,
       passed: scoreOn20 >= composition.passMark,
@@ -102,7 +112,7 @@ class CompositionService implements CompositionServiceContract {
       validation: "pending_review",
       feedback:
         scoreOn20 >= composition.passMark
-          ? "Copie transmise. La note affichée est une estimation locale de démonstration, en attente de validation par l'enseignant."
+          ? "Copie transmise. La note affichée est une estimation automatique locale, en attente de validation par l'enseignant."
           : "Copie transmise. Des révisions ciblées sont recommandées ; la note sera confirmée par l'enseignant.",
       questions,
     };
@@ -116,6 +126,18 @@ class CompositionService implements CompositionServiceContract {
     await demoDelay(90);
     const copies = [...demoStore.read<CompositionCopy[]>(COPIES_KEY, []), ...DEMO_COPIES];
     return compositionId ? copies.filter((copy) => copy.compositionId === compositionId) : copies;
+  }
+
+  /** Décision de l'enseignant sur une copie locale : validée ou non validée. */
+  async reviewCopy(id: string, decision: "validated" | "auto_graded"): Promise<CompositionCopy> {
+    await demoDelay(120);
+    const copies = demoStore.read<CompositionCopy[]>(COPIES_KEY, []);
+    const index = copies.findIndex((item) => item.id === id);
+    if (index < 0) throw ApiError.of("NOT_FOUND", "Copie introuvable.");
+    const updated = [...copies];
+    updated[index] = { ...updated[index], validation: decision };
+    demoStore.write(COPIES_KEY, updated);
+    return updated[index];
   }
 }
 

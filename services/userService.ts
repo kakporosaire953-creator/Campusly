@@ -17,20 +17,16 @@ import type {
   TeacherClassSummary,
 } from "@/types";
 import { authService } from "./authService";
+import { creditService } from "./creditService";
 import { classroomService } from "./classroomService";
 import { compositionService } from "./compositionService";
 import { examService } from "./examService";
 import { quizService } from "./quizService";
 import { demoDelay } from "./mocks/store";
-import {
-  DEMO_STRONG_TOPICS,
-  DEMO_WEAK_TOPICS,
-  DEMO_WEEKLY_GOAL,
-  computeLevel,
-} from "./mocks/fixtures/users";
+import { STRONG_TOPICS, WEAK_TOPICS, WEEKLY_GOAL, computeLevel } from "./mocks/fixtures/users";
 import { ApiError } from "./api/client";
 
-const DEMO_ACTIVITIES: ActivityEntry[] = [];
+const EMPTY_ACTIVITIES: ActivityEntry[] = [];
 
 class UserService {
   async getLearnerDashboard(): Promise<LearnerDashboard> {
@@ -51,8 +47,8 @@ class UserService {
       user: { ...session.user, level: computeLevel(session.user.level.xp) },
       level: computeLevel(session.user.level.xp),
       streakDays: session.user.streakDays,
-      credits: session.user.credits,
-      weeklyGoal: DEMO_WEEKLY_GOAL,
+      credits: (await creditService.getBalance()).balance,
+      weeklyGoal: WEEKLY_GOAL,
       // Aucun chapitre « en cours » n'est inventé : la carte n'apparaît que
       // lorsqu'une tentative réelle existe.
       lastActivity: lastAttempt
@@ -62,8 +58,8 @@ class UserService {
             progressPercent: Math.round((lastAttempt.score / Math.max(1, lastAttempt.total)) * 100),
           }
         : null,
-      weakTopics: DEMO_WEAK_TOPICS as MasteryTopic[],
-      strongTopics: DEMO_STRONG_TOPICS as MasteryTopic[],
+      weakTopics: WEAK_TOPICS as MasteryTopic[],
+      strongTopics: STRONG_TOPICS as MasteryTopic[],
       recentActivities: lastAttempt
         ? [
             {
@@ -75,14 +71,13 @@ class UserService {
               icon: lastAttempt.passed ? "fa-solid fa-circle-check" : "fa-solid fa-circle-xmark",
               tone: lastAttempt.passed ? "success" : "danger",
             },
-            ...DEMO_ACTIVITIES,
+            ...EMPTY_ACTIVITIES,
           ]
-        : DEMO_ACTIVITIES,
+        : EMPTY_ACTIVITIES,
       upcomingCompositions: compositions.filter((item) => item.status !== "closed"),
       classrooms,
       recommendedExams: exams.items,
       lastAttempt: lastAttempt ?? null,
-      isDemo: true,
     };
   }
 
@@ -100,7 +95,6 @@ class UserService {
     const classes: TeacherClassSummary[] = classrooms.map((classroom) => ({
       classroom,
       average: classroom.average,
-      strugglingCount: Math.max(1, Math.round(classroom.studentsCount * 0.09)),
       pendingSubmissions: classroom.assignments?.reduce(
         (sum, assignment) => sum + Math.max(0, assignment.expectedCount - assignment.submissionsCount),
         0,
@@ -115,7 +109,7 @@ class UserService {
       totals: {
         students: classrooms.reduce((sum, classroom) => sum + classroom.studentsCount, 0),
         activeClassrooms: classrooms.length,
-        compositionsLive: compositions.filter((item) => item.status === "live").length,
+        compositionsLive: compositions.filter((item) => item.status === "live" && !item.id.startsWith("demo-")).length,
         pendingReviews,
       },
       // Les alertes sont DÉRIVÉES de l'état réel de l'espace : une classe
@@ -156,8 +150,8 @@ class UserService {
         compositionTitle: copy.compositionTitle,
         scoreOn20: copy.scoreOn20,
         submittedAt: copy.submittedAt,
+        validation: copy.validation,
       })),
-      isDemo: true,
     };
   }
 
@@ -165,22 +159,17 @@ class UserService {
     await demoDelay(200);
     const session = await authService.getSession();
     if (!session) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    if (session.user.role !== "admin") {
+      throw ApiError.of("FORBIDDEN", "Panel administrateur réservé aux comptes administrateurs.");
+    }
 
-    // La plateforme n'a encore ni utilisateurs réels ni contributions : tous les
-    // compteurs partent de zéro plutôt que d'un ordre de grandeur inventé.
-    const exams = await examService.list({ pageSize: 1 });
-
+    // Sans backend, les seuls comptes connus sont ceux inscrits sur cet
+    // appareil : les compteurs d'administration reflètent ce registre local.
     return {
-      totals: {
-        users: 0,
-        learners: 0,
-        teachers: 0,
-        pendingTeacherRequests: 0,
-      },
-      contributions: { pending: 0, approved: 0, rejected: exams.total },
+      totals: authService.localCounts(),
+      contributions: { pending: 0, approved: 0, rejected: 0 },
       ai: { analysesThisMonth: 0, creditsConsumed: 0 },
       moderationQueue: [],
-      isDemo: true,
     };
   }
 }

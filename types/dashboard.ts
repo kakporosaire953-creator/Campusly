@@ -40,14 +40,11 @@ export interface LearnerDashboard {
   classrooms: Classroom[];
   recommendedExams: Exam[];
   lastAttempt: QuizAttemptResult | null;
-  /** Toutes les valeurs proviennent de fixtures locales. */
-  isDemo: true;
 }
 
 export interface TeacherClassSummary {
   classroom: Classroom;
   average: number | null;
-  strugglingCount: number;
   pendingSubmissions: number;
 }
 
@@ -61,8 +58,14 @@ export interface TeacherDashboard {
     pendingReviews: number;
   };
   alerts: Array<{ id: string; title: string; message: string; tone: "warning" | "info" | "danger" }>;
-  recentCopies: Array<{ id: string; studentName: string; compositionTitle: string; scoreOn20: number; submittedAt: string }>;
-  isDemo: true;
+  recentCopies: Array<{
+    id: string;
+    studentName: string;
+    compositionTitle: string;
+    scoreOn20: number;
+    submittedAt: string;
+    validation: "auto_graded" | "pending_review" | "validated";
+  }>;
 }
 
 export interface AdminOverview {
@@ -90,5 +93,4 @@ export interface AdminOverview {
     submittedAt: string;
     status: "pending" | "approved" | "rejected";
   }>;
-  isDemo: true;
 }

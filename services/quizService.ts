@@ -29,7 +29,7 @@ function findQuestionBank(subject: string) {
   const key = Object.keys(DEMO_QUIZ_BANK).find((candidate) =>
     subject.toLowerCase().includes(candidate.toLowerCase()),
   );
-  return DEMO_QUIZ_BANK[key ?? "Algorithmique"] ?? [];
+  return DEMO_QUIZ_BANK[key ?? Object.keys(DEMO_QUIZ_BANK)[0]] ?? [];
 }
 
 class QuizService implements QuizServiceContract {

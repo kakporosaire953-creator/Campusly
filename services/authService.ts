@@ -1,11 +1,17 @@
 /**
- * authService — SIMULATION frontend
+ * authService — comptes locaux, sans backend (simulation frontend)
  * ---------------------------------------------------------------------------
- * Aucun mot de passe n'est vérifié, aucun appel réseau n'est effectué, aucun
- * jeton n'est créé. Ce service existe pour que l'interface soit navigable et
- * testable sans backend.
+ * Il n'existe AUCUN compte pré-créé. Les comptes naissent uniquement de
+ * l'inscription, sont conservés dans le navigateur de l'utilisateur
+ * (localStorage : e-mail/matricule, mot de passe et profil), et la session
+ * n'est jamais inventée : sans compte inscrit sur cet appareil, `getSession()`
+ * renvoie `null` et l'interface invite à se connecter ou à créer un compte.
+ * Toute session héritée des anciens profils de démonstration
+ * (`demo-user-*`) est purgée au premier accès.
  *
- * En production, l'implémentation réelle appellera :
+ * ⚠️ Reste une simulation locale : les mots de passe ne quittent pas
+ * l'appareil et ne sont pas protégés comme côté serveur. En production,
+ * l'implémentation réelle appellera :
  *   POST /api/auth/login, POST /api/auth/register, GET /api/auth/session,
  *   POST /api/auth/logout (Better Auth + cookies httpOnly).
  * Les autorisations seront ensuite vérifiées à chaque requête côté serveur.
@@ -20,60 +26,94 @@ import type {
   TeacherActivationInput,
   TeacherStatus,
   UserProfile,
-  UserRole,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { DEMO_LEARNER, DEMO_TEACHER, DEMO_USERS, computeLevel } from "./mocks/fixtures/users";
-import { demoDelay, demoStore, nowIso } from "./mocks/store";
+import { computeLevel } from "./mocks/fixtures/users";
+import { notificationService } from "./notificationService";
+import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const SESSION_KEY = "session";
 const PROFILE_KEY = "profile";
-const LOGGED_OUT_KEY = "logged-out";
+const ACCOUNTS_KEY = "accounts";
 
-/**
- * Entrée en mode démonstration, même après une déconnexion explicite.
- *
- * Sans cette fonction, un visiteur qui a cliqué « Déconnexion » reste bloqué :
- * `getSession()` renvoie `null` tant que l'indicateur `logged-out` est présent,
- * et toutes les pages de l'espace connecté le renvoient vers /auth.
- * Aucun appel réseau : la session reste une simulation locale.
- */
-export async function startDemoSession(role: UserRole = "learner"): Promise<AuthSession> {
-  return authService.switchDemoRole(role);
+/** Compte inscrit sur cet appareil (profil public + mot de passe local). */
+interface StoredAccount extends UserProfile {
+  password: string;
 }
 
-export const DEMO_PROFILES: Record<UserRole, UserProfile> = {
-  learner: DEMO_LEARNER,
-  teacher: DEMO_TEACHER,
-  admin: DEMO_USERS[2],
-};
-
-function buildDemoSession(profile: UserProfile): AuthSession {
+function buildSession(profile: UserProfile): AuthSession {
   return { user: profile, expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
 }
 
+function toProfile(account: StoredAccount): UserProfile {
+  const { password: _password, ...profile } = account;
+  return profile;
+}
+
 class AuthService implements AuthServiceContract {
-  /**
-   * Session courante.
-   *
-   * Mode démonstration : une session « apprenant » par défaut est renvoyée afin
-   * que les espaces étudiant / enseignant / admin soient explorables sans
-   * backend. L'utilisateur peut changer de rôle depuis l'interface.
-   */
-  async getSession(): Promise<AuthSession | null> {
-    await demoDelay(60);
-    if (demoStore.read<boolean>(LOGGED_OUT_KEY, false)) return null;
-    const stored = demoStore.read<AuthSession | null>(SESSION_KEY, null);
-    if (stored?.user) return stored;
-    return buildDemoSession(this.overlayProfile(DEMO_LEARNER));
+  private accounts(): StoredAccount[] {
+    return demoStore.read<StoredAccount[]>(ACCOUNTS_KEY, []);
   }
 
-  /** Lecture synchrone (utile pour l'hydratation de l'interface). */
-  getCachedSession(): AuthSession | null {
-    if (demoStore.read<boolean>(LOGGED_OUT_KEY, false)) return null;
+  private saveAccounts(accounts: StoredAccount[]): void {
+    demoStore.write(ACCOUNTS_KEY, accounts);
+  }
+
+  private findByIdentifier(identifier: string): StoredAccount | undefined {
+    const needle = identifier.trim().toLowerCase();
+    return this.accounts().find(
+      (account) => account.email.toLowerCase() === needle || account.matricule === identifier.trim(),
+    );
+  }
+
+  private accountById(id: string): StoredAccount | undefined {
+    return this.accounts().find((account) => account.id === id);
+  }
+
+  /** Écrit le compte (mot de passe conservé) puis la session publique. */
+  private persist(account: StoredAccount): AuthSession {
+    this.saveAccounts([
+      ...this.accounts().filter((item) => item.id !== account.id),
+      account,
+    ]);
+    const session = buildSession(toProfile(account));
+    demoStore.write(SESSION_KEY, session);
+    demoStore.remove(PROFILE_KEY);
+    return session;
+  }
+
+  private purgeSession(): void {
+    demoStore.remove(SESSION_KEY);
+    demoStore.remove(PROFILE_KEY);
+  }
+
+  /**
+   * Session stockée, relue depuis le registre de comptes.
+   * Aucun compte inscrit = aucune session : rien n'est créé automatiquement.
+   */
+  private currentSession(): AuthSession | null {
     const stored = demoStore.read<AuthSession | null>(SESSION_KEY, null);
-    if (stored?.user) return stored;
-    return buildDemoSession(this.overlayProfile(DEMO_LEARNER));
+    if (!stored?.user?.id) return null;
+    // Ancienne session des profils de démonstration : on la purge.
+    if (stored.user.id.startsWith("demo-user-")) {
+      this.purgeSession();
+      return null;
+    }
+    if (stored.expiresAt && Date.now() > Date.parse(stored.expiresAt)) {
+      this.purgeSession();
+      return null;
+    }
+    const account = this.accountById(stored.user.id);
+    if (!account) {
+      this.purgeSession();
+      return null;
+    }
+    return { user: toProfile(account), expiresAt: stored.expiresAt };
+  }
+
+  async getSession(): Promise<AuthSession | null> {
+    await demoDelay(60);
+    return this.currentSession();
   }
 
   async login(input: LoginInput): Promise<AuthSession> {
@@ -84,25 +124,27 @@ class AuthService implements AuthServiceContract {
         identifier: "Champ obligatoire",
       });
     }
-    if (!input.password || input.password.length < 4) {
-      throw ApiError.of("VALIDATION", "Le mot de passe est trop court.", {
-        password: "Au moins 4 caractères",
+    if (!input.password) {
+      throw ApiError.of("VALIDATION", "Saisissez votre mot de passe.", {
+        password: "Champ obligatoire",
       });
     }
 
-    // Simulation : l'identifiant détermine le rôle du profil de démonstration.
-    const lower = identifier.toLowerCase();
-    const role: UserRole = lower.includes("admin")
-      ? "admin"
-      : lower.includes("prof") || lower.includes("enseignant") || lower.includes("agboton")
-        ? "teacher"
-        : "learner";
+    const account = this.findByIdentifier(identifier);
+    if (!account) {
+      throw ApiError.of(
+        "UNAUTHENTICATED",
+        "Aucun compte trouvé pour cet identifiant sur cet appareil. Créez un compte pour commencer.",
+        { identifier: "Aucun compte associé à cet identifiant" },
+      );
+    }
+    if (input.password !== account.password) {
+      throw ApiError.of("UNAUTHENTICATED", "Mot de passe incorrect.", {
+        password: "Mot de passe incorrect",
+      });
+    }
 
-    const profile = this.overlayProfile(DEMO_PROFILES[role]);
-    const session = buildDemoSession({ ...profile, email: identifier.includes("@") ? identifier : profile.email });
-    demoStore.write(SESSION_KEY, session);
-    demoStore.write(LOGGED_OUT_KEY, false);
-    return session;
+    return this.persist(account);
   }
 
   async register(input: RegisterInput): Promise<AuthSession> {
@@ -115,49 +157,56 @@ class AuthService implements AuthServiceContract {
     if (input.role === "learner" && !/^\d{8}$/.test(input.matricule ?? "")) {
       fields.matricule = "Le matricule UAC comporte 8 chiffres";
     }
+    if (Object.keys(fields).length === 0) {
+      const email = input.email.trim().toLowerCase();
+      if (this.accounts().some((account) => account.email.toLowerCase() === email)) {
+        fields.email = "Cet e-mail est déjà utilisé sur cet appareil";
+      }
+      if (
+        input.role === "learner" &&
+        input.matricule &&
+        this.accounts().some((account) => account.matricule === input.matricule)
+      ) {
+        fields.matricule = "Ce matricule est déjà associé à un compte";
+      }
+    }
     if (Object.keys(fields).length > 0) {
       throw ApiError.of("VALIDATION", "Le formulaire contient des erreurs.", fields);
     }
 
-    const base = input.role === "teacher" ? DEMO_TEACHER : DEMO_LEARNER;
-    const profile: UserProfile = {
-      ...base,
-      id: `demo-user-${Date.now().toString(36)}`,
+    const account: StoredAccount = {
+      id: uid("user"),
       prenom: input.prenom.trim(),
       nom: input.nom.trim(),
       email: input.email.trim(),
       role: input.role,
       teacherStatus: input.role === "teacher" ? "pending" : "none",
-      matricule: input.matricule,
+      matricule: input.role === "learner" ? input.matricule : undefined,
       faculty: input.faculty,
-      department: input.department ?? base.department,
-      subjects: input.subjects ?? base.subjects,
+      department: input.department?.trim() ?? "",
+      title: undefined,
+      subjects: input.role === "teacher" ? input.subjects ?? [] : undefined,
+      photoUrl: undefined,
       level: computeLevel(0),
       streakDays: 0,
-      credits: 50,
+      credits: 0,
       joinedAt: nowIso(),
+      password: input.password,
     };
 
-    const session = buildDemoSession(profile);
-    demoStore.write(SESSION_KEY, session);
-    demoStore.write(PROFILE_KEY, profile);
-    demoStore.write(LOGGED_OUT_KEY, false);
+    const session = this.persist(account);
+    await notificationService.createLocal({
+      type: "system",
+      title: `Bienvenue sur Campusly, ${account.prenom} !`,
+      message: "Votre compte est prêt : explorez la bibliothèque d'épreuves et vos révisions.",
+      href: "/dashboard",
+    });
     return session;
   }
 
   async logout(): Promise<void> {
     await demoDelay(120);
-    demoStore.remove(SESSION_KEY);
-    demoStore.write(LOGGED_OUT_KEY, true);
-  }
-
-  /** Bascule de rôle : outil de démonstration pour parcourir les trois espaces. */
-  async switchDemoRole(role: UserRole): Promise<AuthSession> {
-    await demoDelay(120);
-    const session = buildDemoSession(this.overlayProfile(DEMO_PROFILES[role]));
-    demoStore.write(SESSION_KEY, session);
-    demoStore.write(LOGGED_OUT_KEY, false);
-    return session;
+    this.purgeSession();
   }
 
   async requestTeacherActivation(
@@ -174,10 +223,12 @@ class AuthService implements AuthServiceContract {
 
     const current = await this.getSession();
     if (!current) throw ApiError.of("UNAUTHENTICATED", "Connectez-vous pour demander une activation.");
+    const account = this.accountById(current.user.id);
+    if (!account) throw ApiError.of("UNAUTHENTICATED", "Connectez-vous pour demander une activation.");
 
     // Toute demande reste « en attente » : la validation est un acte serveur.
-    const updated: UserProfile = {
-      ...current.user,
+    const updated: StoredAccount = {
+      ...account,
       role: "teacher",
       teacherStatus: "pending",
       matricule: input.matricule,
@@ -185,13 +236,12 @@ class AuthService implements AuthServiceContract {
       department: input.department,
       title: input.title,
     };
-    demoStore.write(SESSION_KEY, buildDemoSession(updated));
-    demoStore.write(PROFILE_KEY, updated);
+    this.persist(updated);
 
     return {
       teacherStatus: "pending",
       message:
-        "Demande enregistrée localement (démonstration). En production, le secrétariat académique valide le statut enseignant.",
+        "Demande enregistrée localement. En production, le secrétariat académique valide le statut enseignant.",
     };
   }
 
@@ -199,24 +249,49 @@ class AuthService implements AuthServiceContract {
     await demoDelay(200);
     const current = await this.getSession();
     if (!current) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
-    const updated: UserProfile = { ...current.user, ...input };
-    demoStore.write(SESSION_KEY, buildDemoSession(updated));
-    demoStore.write(PROFILE_KEY, updated);
-    return updated;
+    const account = this.accountById(current.user.id);
+    if (!account) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    const updated: StoredAccount = { ...account, ...input };
+    this.persist(updated);
+    return toProfile(updated);
   }
 
-  /** Applique une éventuelle surcharge de profil (crédits, XP) stockée localement. */
-  private overlayProfile(base: UserProfile): UserProfile {
-    const stored = demoStore.read<UserProfile | null>(PROFILE_KEY, null);
-    if (!stored || stored.id !== base.id) return base;
-    return { ...base, ...stored };
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await demoDelay(250);
+    if (!newPassword || newPassword.length < 8) {
+      throw ApiError.of("VALIDATION", "Le nouveau mot de passe est invalide.", {
+        newPassword: "8 caractères minimum",
+      });
+    }
+    const current = await this.getSession();
+    if (!current) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    const account = this.accountById(current.user.id);
+    if (!account) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    if (currentPassword !== account.password) {
+      throw ApiError.of("VALIDATION", "Le mot de passe actuel est incorrect.", {
+        currentPassword: "Mot de passe actuel incorrect",
+      });
+    }
+    this.persist({ ...account, password: newPassword });
   }
 
-  /** Utilitaire de test : remet la démonstration à zéro. */
-  resetDemo(): void {
-    demoStore.remove(SESSION_KEY);
-    demoStore.remove(PROFILE_KEY);
-    demoStore.remove(LOGGED_OUT_KEY);
+  async deleteAccount(): Promise<void> {
+    await demoDelay(200);
+    const current = await this.getSession();
+    if (!current) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
+    this.saveAccounts(this.accounts().filter((account) => account.id !== current.user.id));
+    this.purgeSession();
+  }
+
+  /** Compteurs des comptes inscrits sur cet appareil (sans backend). */
+  localCounts(): { users: number; learners: number; teachers: number; pendingTeacherRequests: number } {
+    const accounts = this.accounts();
+    return {
+      users: accounts.length,
+      learners: accounts.filter((account) => account.role === "learner").length,
+      teachers: accounts.filter((account) => account.role === "teacher").length,
+      pendingTeacherRequests: accounts.filter((account) => account.teacherStatus === "pending").length,
+    };
   }
 }
 

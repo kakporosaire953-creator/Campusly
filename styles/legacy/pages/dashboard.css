@@ -27,7 +27,7 @@
     }
 
     .sidebar-header {
-      padding: 20px 18px;
+      padding: 14px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -45,8 +45,8 @@
     }
 
     .sidebar-user-card {
-      margin: 16px 14px;
-      padding: 14px;
+      margin: 12px 14px;
+      padding: 12px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-lg);
@@ -134,20 +134,55 @@
 
     .sidebar-menu {
       list-style: none;
-      padding: 8px 12px;
+      padding: 6px 12px;
       margin: 0;
-      flex: 1;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
+    }
+
+    /* Le <nav> porte le défilement : sans conteneur flex contraint,
+       l'overflow des listes restait inopérant et le menu (13 entrées en
+       espace enseignant) débordait sous l'écran, déconnexion comprise.
+       Le pied (déconnexion) reste toujours visible hors du nav. */
+    .app-sidebar > nav {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .app-sidebar .sidebar-header,
+    .app-sidebar .sidebar-user-card,
+    .app-sidebar .sidebar-footer {
+      flex: 0 0 auto;
+    }
+
+    .side-link span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .side-link {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 14px;
+      padding: 8px 12px;
       border-radius: var(--brand-radius-sm);
       font-size: 0.86rem;
       font-weight: 600;
@@ -263,6 +298,17 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+
+    .app-header-left {
+      min-width: 0;
+    }
+
+    .header-breadcrumb span:last-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .app-header-right {

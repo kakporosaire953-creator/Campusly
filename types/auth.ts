@@ -84,6 +84,10 @@ export interface UserProfile {
   joinedAt: string;
   /** Matières principales (enseignants). */
   subjects?: string[];
+  /** Filière déclarée à l'onboarding (catalogue officiel quand il la rattache). */
+  filiere?: string;
+  /** Niveau d'études déclaré à l'onboarding (L1…M2). */
+  studyLevel?: string;
 }
 
 /** Session courante renvoyée par `/api/auth/session`. */
@@ -127,6 +131,9 @@ export interface ProfileUpdateInput {
   department?: string;
   title?: string;
   photoUrl?: string;
+  subjects?: string[];
+  filiere?: string;
+  studyLevel?: string;
 }
 
 /** Opérations d'authentification (miroir des futurs endpoints). */

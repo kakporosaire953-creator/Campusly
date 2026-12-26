@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useAsync } from "@/hooks/useAsync";
 import { userService } from "@/services/userService";
+import { compositionService } from "@/services/compositionService";
+import { useSession } from "@/features/auth/SessionProvider";
+import { useToast } from "@/components/ui/ToastProvider";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/Progress";
@@ -16,13 +19,82 @@ import { formatRelativeFr } from "@/services/mocks/store";
  * aucun chiffre n'est inventé quand il n'y a encore rien à suivre.
  */
 export function TeacherOverview() {
+  const { user, status: sessionStatus } = useSession();
+  const { toast } = useToast();
   const { data, status, error, reload } = useAsync(() => userService.getTeacherDashboard(), []);
+
+  const handleReview = async (id: string, decision: "validated" | "auto_graded") => {
+    try {
+      await compositionService.reviewCopy(id, decision);
+      toast(
+        decision === "validated"
+          ? "Copie validée."
+          : "Copie non validée : la correction automatique est conservée.",
+        "success",
+      );
+      reload();
+    } catch {
+      toast("Impossible de mettre à jour cette copie.", "danger");
+    }
+  };
 
   if (status === "loading" || status === "idle") {
     return (
       <div>
         <PageHeader title="Espace enseignant" subtitle="Chargement du centre de pilotage…" />
         <LoadingGrid count={4} />
+      </div>
+    );
+  }
+
+  // Garde d'accès : l'espace enseignant n'est pas un simple lien masqué dans
+  // le menu — la page se protège elle-même (rôle + statut vérifié).
+  if (sessionStatus === "loading") {
+    return (
+      <div>
+        <PageHeader title="Espace enseignant" subtitle="Chargement du centre de pilotage…" />
+        <LoadingGrid count={4} />
+      </div>
+    );
+  }
+
+  if (user?.role !== "teacher") {
+    return (
+      <div className="stack" style={{ gap: 24 }}>
+        <PageHeader title="Espace enseignant" subtitle="Cet espace est réservé aux enseignants." />
+        <Card>
+          <CardHeader title="Accès réservé aux enseignants vérifiés" icon="fa-solid fa-lock" />
+          <p style={{ fontSize: "0.88rem", color: "var(--text-2)", lineHeight: 1.6 }}>
+            Votre compte étudiant ne donne pas accès aux classes, compositions et copies des enseignants.
+            Si vous enseignez à l&apos;UAC, demandez l&apos;activation depuis votre profil.
+          </p>
+          <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+            <Link href="/dashboard/profil" className="btn btn-primary btn-sm">
+              <i className="fa-solid fa-user-gear" aria-hidden="true" /> Demander l&apos;activation enseignant
+            </Link>
+            <Link href="/dashboard" className="btn btn-outline btn-sm">Retour à mon espace</Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (user.teacherStatus === "pending") {
+    return (
+      <div className="stack" style={{ gap: 24 }}>
+        <PageHeader title="Espace enseignant" subtitle="Votre demande est en cours de validation." />
+        <Card>
+          <CardHeader title="Compte enseignant en attente" icon="fa-solid fa-user-clock" />
+          <p style={{ fontSize: "0.88rem", color: "var(--text-2)", lineHeight: 1.6 }}>
+            Votre demande d&apos;activation est enregistrée localement et attend la validation du secrétariat
+            académique. En attendant, aucun espace enseignant n&apos;est ouvert pour ce compte : vos classes
+            et compositions seront accessibles dès la validation.
+          </p>
+          <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+            <Link href="/dashboard/profil" className="btn btn-outline btn-sm">Voir le statut dans mon profil</Link>
+            <Link href="/dashboard" className="btn btn-outline btn-sm">Retour à mon espace</Link>
+          </div>
+        </Card>
       </div>
     );
   }
@@ -172,6 +244,14 @@ export function TeacherOverview() {
                       <div style={{ fontSize: "0.74rem", color: "var(--text-2)" }}>{copy.compositionTitle}</div>
                     </div>
                     <Badge tone={copy.scoreOn20 >= 10 ? "success" : "danger"}>{copy.scoreOn20}/20</Badge>
+                    {copy.validation === "pending_review" ? (
+                      <span className="row" style={{ gap: 6 }}>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleReview(copy.id, "validated")}>Valider</button>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => void handleReview(copy.id, "auto_graded")}>Non valider</button>
+                      </span>
+                    ) : copy.validation === "validated" ? (
+                      <Badge tone="success" icon="fa-solid fa-circle-check">Validée</Badge>
+                    ) : null}
                     <span className="history-row-date">{formatRelativeFr(copy.submittedAt)}</span>
                   </li>
                 ))}

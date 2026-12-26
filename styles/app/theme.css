@@ -14,6 +14,7 @@
 
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --glass-bg: rgba(255, 255, 255, 0.58);
   --glass-bg-strong: rgba(255, 255, 255, 0.76);
   --glass-bg-soft: rgba(255, 255, 255, 0.42);
@@ -27,6 +28,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   /* Les couleurs du mode sombre (fond, textes, filets, états) sont
      déclarées une seule fois dans `styles/app/brand.css`. Ici, uniquement
      les surfaces translucides des menus, modales et toasts. */
@@ -330,4 +332,18 @@ body {
 [data-theme="dark"] .media-photo,
 [data-theme="dark"] .hero-photo {
   filter: brightness(0.94);
+}
+
+/* ── Audit couleurs : surface héritée de l'accueil et contrôles natifs ──
+   `.hero-card` (enhancements.css) reste blanche en mode sombre faute de
+   définition dans editorial.css ; les cases/radios natifs héritent de la
+   couleur de marque plutôt que du bleu système. */
+[data-theme="dark"] .hero-card {
+  background: var(--glass-bg-strong);
+  color: var(--text-1);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--brand-1);
 }

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AuthSession, LoginInput, RegisterInput, UserProfile, UserRole } from "@/types";
-import { authService, startDemoSession } from "@/services/authService";
+import { authService } from "@/services/authService";
 
 export type SessionStatus = "loading" | "authenticated" | "anonymous";
 
@@ -22,10 +22,6 @@ interface SessionContextValue {
   login: (input: LoginInput) => Promise<AuthSession>;
   register: (input: RegisterInput) => Promise<AuthSession>;
   logout: () => Promise<void>;
-  /** Bascule de rôle : outil de démonstration, jamais une autorisation. */
-  switchRole: (role: UserRole) => Promise<void>;
-  /** Reprend une session de démonstration même après une déconnexion explicite. */
-  enterDemo: (role?: UserRole) => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (user: UserProfile) => void;
 }
@@ -33,12 +29,12 @@ interface SessionContextValue {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /**
- * Fournisseur de session de DÉMONSTRATION.
+ * Fournisseur de session.
  *
- * ⚠️ Le rôle stocké ici ne protège aucun accès : il sert uniquement à
- * explorer les trois espaces de l'interface. En production, la session sera
- * un cookie httpOnly émis par Better Auth et chaque requête sera autorisée
- * côté Cloudflare Worker.
+ * La session provient toujours d'un compte inscrit sur cet appareil
+ * (inscription ou connexion réussie) : aucun profil n'est créé
+ * automatiquement. En production, la session sera un cookie httpOnly émis
+ * par Better Auth et chaque requête sera autorisée côté Cloudflare Worker.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -89,18 +85,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus("anonymous");
   }, []);
 
-  const switchRole = useCallback(async (role: UserRole) => {
-    const next = await authService.switchDemoRole(role);
-    setSession(next);
-    setStatus("authenticated");
-  }, []);
-
-  const enterDemo = useCallback(async (role: UserRole = "learner") => {
-    const next = await startDemoSession(role);
-    setSession(next);
-    setStatus("authenticated");
-  }, []);
-
   const setUser = useCallback((user: UserProfile) => {
     setSession((current) => (current ? { ...current, user } : current));
   }, []);
@@ -114,12 +98,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
-      switchRole,
-      enterDemo,
       refresh,
       setUser,
     }),
-    [session, status, login, register, logout, switchRole, enterDemo, refresh, setUser],
+    [session, status, login, register, logout, refresh, setUser],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

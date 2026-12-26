@@ -9,24 +9,32 @@
 
 import type {
   CreateThreadInput,
+  ForumAuthor,
   ForumQuery,
   ForumReply,
   ForumServiceContract,
   ForumThread,
 } from "@/types";
 import { ApiError } from "./api/client";
+import { authService } from "./authService";
 import { DEMO_THREADS } from "./mocks/fixtures/forum";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const THREADS_KEY = "forum-threads";
 const LIKES_KEY = "forum-likes";
 
-const CURRENT_AUTHOR = {
-  id: "demo-user-learner",
-  name: "Rosaire Kakpo (démo)",
-  role: "learner" as const,
-  faculty: "FAST" as const,
-};
+/** Auteur des sujets et réponses créés : l'utilisateur connecté. */
+async function currentAuthor(): Promise<ForumAuthor> {
+  const session = await authService.getSession();
+  if (!session) throw ApiError.of("UNAUTHENTICATED", "Connectez-vous pour participer au forum.");
+  const user = session.user;
+  return {
+    id: user.id,
+    name: `${user.prenom} ${user.nom}`,
+    role: user.role,
+    faculty: user.faculty,
+  };
+}
 
 class ForumService implements ForumServiceContract {
   private all(): ForumThread[] {
@@ -84,7 +92,7 @@ class ForumService implements ForumServiceContract {
       id: uid("thread"),
       title: input.title.trim(),
       content: input.content.trim(),
-      author: CURRENT_AUTHOR,
+      author: await currentAuthor(),
       faculty: input.faculty,
       tags: input.tags,
       createdAt: nowIso(),
@@ -107,7 +115,7 @@ class ForumService implements ForumServiceContract {
     }
     const reply: ForumReply = {
       id: uid("reply"),
-      author: CURRENT_AUTHOR,
+      author: await currentAuthor(),
       content: content.trim(),
       createdAt: nowIso(),
       likes: 0,
@@ -153,7 +161,7 @@ class ForumService implements ForumServiceContract {
       demoStore.write(THREADS_KEY, updated);
       return;
     }
-    // Sujet de démonstration : on conserve les réponses locales séparément.
+    // Sujet existant : on conserve les réponses locales séparément.
     const overrides = demoStore.read<Record<string, ForumReply[]>>("forum-replies", {});
     demoStore.write("forum-replies", { ...overrides, [threadId]: [reply, ...(overrides[threadId] ?? [])] });
   }
