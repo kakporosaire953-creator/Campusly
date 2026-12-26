@@ -274,6 +274,23 @@
   /* Rythme */
   --brand-gutter: clamp(18px, 4.4vw, 46px);
   --brand-rail: 1240px;
+
+  /* Espacements consommés par `modern.css` (var(--space-*)). Ces jetons
+     n'étaient définis que dans l'ancien `legacy/css/modern.css`, non importé :
+     au rendu, toutes les marges/paddings en var(--space-*) valaient 0 (titres
+     de sections collés à leur pastille et à leur paragraphe). Valeurs de
+     l'échelle historique, plus --space-7 pour l'aération titre -> texte. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
   --brand-radius-xs: 4px;
   --brand-radius-sm: 8px;
   --brand-radius: 10px;
