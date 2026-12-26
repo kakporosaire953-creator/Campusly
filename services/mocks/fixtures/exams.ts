@@ -59,6 +59,9 @@ export const DEMO_EXAMS: Exam[] = [
   row("epr-014", "Littérature africaine comparée", "Lettres", "FLLAC", "Lettres Modernes", "L2", "S1", "2023-2024", "Examen", false, 6, 52, "Département Lettres Modernes", ["roman", "négritude"]),
   row("epr-015", "Correction — Algorithmique 2024-2025", "Algorithmique", "FAST", "Informatique", "L2", "S1", "2024-2025", "Correction", false, 4, 319, "Département Informatique FAST", ["corrigé", "arbres"]),
   row("epr-016", "Sociologie de l'éducation", "Sociologie", "FASHS", "Sociologie & Anthropologie", "L1", "S2", "2024-2025", "TD", false, 3, 38, "Département Sociologie", ["socialisation", "école"]),
+  row("epr-017", "Grammaire anglaise — Exercices d'entraînement", "Grammaire anglaise", "FLLAC", "Anglais", "L1", "S1", "2024-2025", "TD", false, 6, 0, "Département d'Anglais FLLAC", ["grammaire", "licence 1"]),
+  row("epr-018", "Civilisation britannique — Annales récentes", "Civilisation britannique", "FLLAC", "Anglais", "L1", "S1", "2024-2025", "Examen", false, 5, 0, "Département d'Anglais FLLAC", ["civilisation", "licence 1"]),
+  row("epr-019", "Version anglaise — Sujet d'entraînement", "Version", "FLLAC", "Anglais", "L2", "S2", "2024-2025", "Examen", false, 4, 0, "Département d'Anglais FLLAC", ["version", "traduction"]),
 ];
 
 export const DEMO_EXAM_HISTORY: ExamHistoryEntry[] = [

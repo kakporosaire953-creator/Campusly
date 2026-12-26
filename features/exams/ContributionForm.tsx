@@ -4,14 +4,15 @@ import { useRef, useState } from "react";
 import type { ExamContributionInput, ExamType, FacultyCode, LicenceLevel, Semester } from "@/types";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { examService } from "@/services/examService";
+import { catalogueSubjects } from "@/services/mocks/fixtures/catalogue";
 import { ApiError } from "@/services/api/client";
 import { Button } from "@/components/ui/Button";
 
 const EMPTY: ExamContributionInput = {
   title: "",
   subject: "",
-  faculty: "FAST",
-  department: "Informatique",
+  faculty: "FLLAC",
+  department: "Anglais",
   level: "L2",
   semester: "S1",
   academicYear: "2024",
@@ -49,6 +50,22 @@ export function ContributionForm() {
     setForm((current) => ({ ...current, fileName: selected.name, fileSize: selected.size }));
     setErrors((current) => ({ ...current, file: "" }));
   };
+
+  /**
+   * Suggestions de matière issues du catalogue académique
+   * (`services/mocks/fixtures/catalogue.ts`) pour le triplet
+   * faculté / département / niveau / semestre courant. La liste est un
+   * simple appui de saisie (datalist) : la matière reste libre, et les
+   * facultés sans maquette collectée n'affichent aucune suggestion.
+   */
+  const subjectSuggestions = (() => {
+    const all = catalogueSubjects(form.faculty, form.department);
+    const filtered = all.filter(
+      (subject) => subject.level === form.level && subject.semester === form.semester,
+    );
+    const pool = filtered.length > 0 ? filtered : all;
+    return [...new Set(pool.map((subject) => subject.title))];
+  })();
 
   const submit = async () => {
     setBusy(true);
@@ -144,9 +161,15 @@ export function ContributionForm() {
             className="form-input"
             value={form.subject}
             onChange={(event) => set("subject", event.target.value)}
-            placeholder="Ex : Microéconomie"
+            placeholder="Ex : Grammaire anglaise"
+            list="c-subject-suggestions"
             aria-invalid={Boolean(errors.subject)}
           />
+          <datalist id="c-subject-suggestions">
+            {subjectSuggestions.map((title) => (
+              <option key={title} value={title} />
+            ))}
+          </datalist>
           {errors.subject ? <p className="form-error">{errors.subject}</p> : null}
         </div>
 
@@ -158,7 +181,11 @@ export function ContributionForm() {
             id="c-faculty"
             className="form-select"
             value={form.faculty}
-            onChange={(event) => set("faculty", event.target.value as FacultyCode)}
+            onChange={(event) => {
+              const faculty = event.target.value as FacultyCode;
+              set("faculty", faculty);
+              set("department", DEPARTMENTS_BY_FACULTY[faculty][0] ?? "");
+            }}
           >
             {FACULTIES.map((item) => (
               <option key={item.code} value={item.code}>

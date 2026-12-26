@@ -19,7 +19,7 @@
 | FSS | 6 mentions : Médecine, Pharmacie, Odontostomatologie, ESAS, ESK, Nutrition et Diététique | (les mentions sont les filières) | — (à collecter ; cursus Bac+6/+7, niveaux à part) |
 | FSA | 5 : Production Végétale, Production Animale, Nutrition et Sciences et Technologies Alimentaires, Aménagement et Gestion de l'Environnement, Économie/Socio-Anthropologie/Communication pour le Développement Rural | — | — (à collecter) |
 | ENEAM | 5 : Statistique, Planification du Développement, Management des Organisations, Informatique, Expertise Comptable UEMOA | 10 filières (liste historique du ministère, à revalider) | — (à collecter) |
-| **FLLAC** | **6 : Lettres Modernes, Sciences du Langage et de la Communication, Études Germaniques, Études Hispaniques, Anglais, Arts** | Lettres Modernes, Sciences du Langage et de la Communication, Anglais, Allemand, Espagnol (guides MESRS) | **Anglais L1 S1 + L2 S3/S4** (voir ci-dessous) |
+| **FLLAC** | **6 : Lettres Modernes, Sciences du Langage et de la Communication, Études Germaniques, Études Hispaniques, Anglais, Arts** | Lettres Modernes, Sciences du Langage et de la Communication, Anglais, Allemand, Espagnol (guides MESRS) | **Anglais : maquette 2024 complète L1→M2, 119 matières** (voir ci-dessous) |
 | FASHS | 6 : Histoire et Archéologie, Géographie et Aménagement du Territoire, Sociologie et Anthropologie, Sciences de l'Éducation et de la Formation, Philosophie, Psychologie | (mêmes intitulés) | — (à collecter) |
 | INJEPS | 2 : STAPS, STASE (noms complets dans le catalogue) | (les deux filières) | — (à collecter) |
 
@@ -35,27 +35,64 @@
 - **FSA / FASHS / FSS / EPAC / ENEAM** : noms alignés sur les sites
   officiels des entités.
 
-## Matières documentées : FLLAC — Anglais
+## Matières documentées : FLLAC — Anglais (maquette 2024)
 
-- **L1 Semestre 1** : 16 matières sous 7 unités d'enseignement codées
-  `ANG1161` → `ANG1167` (Phonétique, Expression écrite/orale, Grammaire,
-  Thème, Version, Introduction à la linguistique anglaise, Genres
-  littéraires, Civilisations britannique/américaine/africaine,
-  Méthodologie de recherche, Informatique pratique, TEEO, Mise en scène…).
-  Source : document de maquette diffusé par des étudiants ; les codes sont
-  corroborés par un procès-verbal de résultats S1 2023-2024 du département.
-- **L2 Semestres 3 et 4** : 29 matières (romans africains/anglais/américains,
-  syntaxe et sémantique, anglais du tourisme, histoire économique
-  RU/Afrique/Amérique, phonologie, figures de style, TEFL…). Source :
-  liste diffusée par des étudiants dont les codes d'UE sont incohérents —
-  matières saisies **sans code**, en attente de validation par le département.
+Document récupéré : « Maquette des cours de Licence et Master — Anglais,
+version finale du 05 janvier 2024 » (diffusée par des étudiants, Scribd
+785004602). Les intitulés des éléments constitutifs (EC) y sont lisibles
+semestre par semestre ; en revanche l'appariement EC ↔ UE est illisible
+dans la copie scannée (colonnes mélangées), donc **aucun code d'UE n'est
+attribué** dans le catalogue tant qu'un PDF propre n'a pas été obtenu.
+
+119 matières saisies, par niveau/semestre :
+
+| Niveau | Semestre impair | Semestre pair |
+|---|---|---|
+| L1 | 11 (Thème, Compréhension et expression orales, Grammaire anglaise, Linguistique générale, Civilisations africaine/américaine/britannique, LV2, Technique d'expression française, Informatique, Recherche documentaire) | 9 (Version, Compréhension et expression écrites, Phonétique et Phonologie, Littératures africaine/américaine/britannique…) |
+| L2 | 10 (Histoire de la pensée africaine/américaine/britannique…) | 12 (Histoire de la langue, Introduction à la sociolinguistique, Grammaire française, Sociologie / Sport et santé au choix…) |
+| L3 | 14 (tronc commun + parcours Linguistique / Littératures et Civilisations) | 16 (Méthodologie de la recherche… 1 et 2, Introduction au Droit, Syntaxe…) |
+| M1 | 15 | 18 (Lexicologie, Multilinguisme et aménagement linguistique, Projet de recherche…) |
+| M2 | 13 | 1 (Mémoire de Master) |
+
+En L3 et en master, les listes mélangent le tronc commun et les deux
+parcours : le catalogue reprend les intitulés sans distinguer les parcours.
+
+### Transition entre maquettes (cohortes)
+
+L'emploi du temps officiel du département d'Anglais pour 2024-2025
+(Scribd 776832094, en-tête « UAC / FLLAC / Département d'Anglais »)
+montre le Semestre 3 en codes `ANG1361`…`ANG1367` : les cohortes déjà en
+L2/L3 en 2024-2025 suivent encore l'**ancienne maquette**, dont les listes
+avaient été saisies dans une première version de ce catalogue :
+
+- L1 S1 ancienne : 16 matières sous 7 UE `ANG1161`…`ANG1167` (Phonétique,
+  Expression écrite/orale, Grammaire, Thème, Version, Introduction à la
+  linguistique anglaise, Genres littéraires, Civilisations, Méthodologie
+  de recherche, Informatique pratique, TEEO, Mise en scène) — codes
+  corroborés par un PV de résultats S1 2023-2024.
+- L2 ancienne (listes étudiantes) : S3 (romans africains/anglais/américains,
+  syntaxe et sémantique, anglais du tourisme et de l'hôtellerie…) et S4
+  (phonologie, histoire économique RU/Afrique/Amérique, TEFL…).
+
+Le catalogue retient la maquette 2024 (offre actuelle pour les nouveaux
+entrants) ; ces anciennes listes restent utiles pour les épreuves des
+cohortes en cours de fin de parcours.
+
+### Maquette de 2019 (historique)
+
+La maquette de 2019 (Scribd 622460250, époque « Pôle LSHE ») décrivait
+trois options dès le S3 : Littérature et Civilisations / Linguistique-
+Grammaire, et **Tourisme et Métiers Culturels**. Elle est remplacée par
+l'offre 2024 (parcours Linguistique / Littératures et Civilisations en
+L3 et master) ; le maintien d'une option Tourisme dans l'offre actuelle
+reste à confirmer auprès du département.
 
 ## Limites connues (rien n'est inventé)
 
 1. **Matières des 9 autres facultés et des 5 autres départements FLLAC** :
    les maquettes officielles (UE par semestre) ne sont pas publiées en accès
    libre de façon exploitable. Le catalogue les laisse vides — l'interface
-   doit afficher un état vide honnête plutôt que des matières fictives.
+   doit afficher un état vide honnête plutôt que des matières fictives. Pour l'Anglais, les codes d'UE de la maquette 2024 et la bascule complète des cohortes restent à confirmer sur un PDF propre de la maquette.
 2. **EPAC** : la page « programmes » du site officiel est chargée en
    JavaScript ; la liste des 13 filières n'a pas pu être lue en entier.
    La décomposition en 6 départements vient de la présentation publique de
@@ -70,14 +107,14 @@
 
 ## Prochaines collectes conseillées (par ordre de priorité)
 
-1. **Maquettes officielles FLLAC** : demander aux départements (ou aux
-   associations étudiantes) les listes d'UE par niveau/semestre pour
+1. **Validation + maquettes FLLAC restantes** : faire valider la maquette
+   Anglais 2024 par le département et obtenir son PDF propre (pour les
+   codes d'UE) ; demander les listes d'UE par niveau/semestre pour
    Lettres Modernes, Sciences du Langage et de la Communication, Études
-   Germaniques, Études Hispaniques, Arts, et Anglais L1 S2 / L3.
-   Documents étudiants repérés à récupérer et comparer : « Maquette des
-   cours de licence Anglais » (Scribd 622460250, 2019), « Maquette Anglais
-   — version finale du 05 janvier 2024 » (Scribd 785004602), emploi du
-   temps Anglais S3 2024-2025 (Scribd 776832094).
+   Germaniques, Études Hispaniques et Arts. Documents étudiants déjà
+   récupérés sur ce chantier : maquette Anglais 2024 (785004602), emploi
+   du temps 2024-2025 (776832094), maquette 2019 historique (622460250),
+   listes L1/L2 ancienne génération (856036842, 884477659).
 2. **FADESP** : une maquette L1 Droit 2024-2025 est déjà repérée
    (Scribd 826433508) — bon premier terrain hors FLLAC.
 3. **Chaque faculté ensuite** : même méthode — maquette officielle ou
@@ -95,5 +132,9 @@
 - EPAC — site officiel : https://epac-uac.bj/programmes
 - MESRS — Guide d'orientation universitaire 2024-2025 (PDF) :
   https://enseignementsuperieur.gouv.bj/uploads/universite_directory/85b712cd25f07f6b8487f34bbd4a8659.pdf
+- FLLAC — Maquette Anglais licence + master, version finale du 05/01/2024 (copie diffusée par des étudiants) :
+  https://www.scribd.com/document/785004602/Maquette-Anglais-Version-Finale-Du-05-Janvier-2024
+- FLLAC — Emploi du temps Anglais 2024-2025, Semestre 3 (en-tête officiel du département) :
+  https://www.scribd.com/document/776832094/Emploi-du-temps-provisoire-SEMESTRE-3
 - Annuaire statistique UAC 2023-2024 (effectifs par faculté/filière) :
   https://recherche-universitaire.uac.bj/wp-content/uploads/2026/01/Annuaire_Statistiques_UAC_2023_2024_VP_31_12_2025.pdf

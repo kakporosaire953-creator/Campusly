@@ -14,13 +14,16 @@
  * HONNÊTETÉ DES DONNÉES : rien n'est inventé. Là où une liste n'a pas pu être
  * vérifiée sur une source officielle, le champ est laissé vide et la limite
  * est écrite dans le commentaire de la faculté. Les matières ne sont
- * renseignées que pour le département d'Anglais de la FLLAC (L1 S1, L2 S3/S4),
- * à partir de documents de maquette diffusés par des étudiants — les codes
- * d'UE du S1 sont corroborés par un procès-verbal de résultats 2023-2024 ;
- * les listes S3/S4 proviennent d'un document étudiant dont les codes sont
- * incohérents : elles sont donc saisies sans code, en attente de validation
- * par le département. Voir `docs/CATALOGUE_UAC.md` pour le détail et les
- * prochaines collectes (maquettes officielles PDF par département).
+ * renseignées que pour le département d'Anglais de la FLLAC, à partir de la
+ * maquette « version finale du 05 janvier 2024 » de la licence et du master
+ * d'anglais (document diffusé par des étudiants) : les intitulés des
+ * éléments constitutifs y sont lisibles semestre par semestre, mais
+ * l'appariement UE ↔ élément est illisible dans la copie scannée — les
+ * codes d'UE existent donc sans que nous osions les attribuer. L'emploi du
+ * temps officiel 2024-2025 montre que les cohortes déjà en L2/L3 suivent
+ * encore l'ancienne maquette (codes ANG136x) : la génération précédente
+ * est archivée dans `docs/CATALOGUE_UAC.md`. Validation par le département
+ * toujours souhaitable avant publication publique des codes.
  *
  * `DEPARTMENTS_BY_FACULTY` (types/auth.ts) reprend exactement les noms de
  * départements ci-dessous : un test (`tests/catalogue.test.ts`) verrouille
@@ -223,11 +226,15 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     // Filières : guides officiels d'orientation du MESRS 2024-2025 et
     // 2025-2026 (Lettres Modernes, Sciences du Langage et de la
     // Communication, Anglais, Allemand, Espagnol).
-    // Matières : seul le département d'Anglais est documenté à ce jour —
-    // L1 S1 (codes ANG1161…ANG1167, corroborés par un PV de résultats
-    // 2023-2024) et L2 S3/S4 (listes diffusées par des étudiants, codes
-    // incohérents dans le document : saisies sans code). Tout le reste des
-    // maquettes FLLAC reste à collecter auprès des départements.
+    // Matières (Anglais uniquement) : maquette « version finale du
+    // 05 janvier 2024 » (licence + master), 119 éléments constitutifs
+    // répartis par niveau/semestre — L1 : 11 + 9, L2 : 10 + 12,
+    // L3 : 14 + 16, M1 : 15 + 18, M2 : 13 + 1. En L3 et en master, les
+    // listes mélangent tronc commun et les deux parcours (Linguistique /
+    // Littératures et Civilisations) : le catalogue ne distingue pas les
+    // parcours, les intitulés seuls sont repris. Les cohortes antérieures
+    // à la réforme 2024 suivent l'ancienne maquette (voir docs).
+    // Les maquettes des cinq autres départements restent à collecter.
     code: "FLLAC",
     departments: [
       { name: "Lettres Modernes" },
@@ -237,60 +244,135 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
       {
         name: "Anglais",
         subjects: [
-          // L1 — Semestre 1 (UE ANG1161)
-          { title: "Phonétique", ueCode: "ANG1161", level: "L1", semester: "S1" },
-          { title: "Expression Écrite", ueCode: "ANG1161", level: "L1", semester: "S1" },
-          { title: "Expression Orale", ueCode: "ANG1161", level: "L1", semester: "S1" },
-          { title: "Grammaire", ueCode: "ANG1161", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1162)
-          { title: "Thème", ueCode: "ANG1162", level: "L1", semester: "S1" },
-          { title: "Version", ueCode: "ANG1162", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1163)
-          { title: "Introduction à la Linguistique Anglaise", ueCode: "ANG1163", level: "L1", semester: "S1" },
-          { title: "Genres Littéraires et Introduction à la Littérature", ueCode: "ANG1163", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1164)
-          { title: "Civilisation Britannique : Traditions & Cultures", ueCode: "ANG1164", level: "L1", semester: "S1" },
-          { title: "Civilisation Américaine : Traditions & Cultures", ueCode: "ANG1164", level: "L1", semester: "S1" },
-          { title: "Civilisation Africaine : Traditions & Cultures", ueCode: "ANG1164", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1165)
-          { title: "Introduction à la Méthodologie de Recherche", ueCode: "ANG1165", level: "L1", semester: "S1" },
-          { title: "Compte Rendu de Lecture", ueCode: "ANG1165", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1166)
-          { title: "Informatique Pratique", ueCode: "ANG1166", level: "L1", semester: "S1" },
-          { title: "Technique de l’Expression Écrite et Orale (TEEO)", ueCode: "ANG1166", level: "L1", semester: "S1" },
-          // L1 — Semestre 1 (UE ANG1167)
-          { title: "Initiation à la Mise en Scène", ueCode: "ANG1167", level: "L1", semester: "S1" },
-          // L2 — Semestre 3 (codes non fiables dans le document source : omis)
-          { title: "Phonétique", level: "L2", semester: "S1" },
-          { title: "Grammaire", level: "L2", semester: "S1" },
-          { title: "Expression écrite", level: "L2", semester: "S1" },
-          { title: "Étude de romans africains", level: "L2", semester: "S1" },
-          { title: "Étude de romans anglais", level: "L2", semester: "S1" },
-          { title: "Étude de romans américains", level: "L2", semester: "S1" },
-          { title: "Syntaxe et Sémantique", level: "L2", semester: "S1" },
-          { title: "Anglais du tourisme et de l’hôtellerie", level: "L2", semester: "S1" },
+          // L1 — Semestre 1 (maquette 2024)
+          { title: "Thème", level: "L1", semester: "S1" },
+          { title: "Compréhension et expression orales", level: "L1", semester: "S1" },
+          { title: "Grammaire anglaise", level: "L1", semester: "S1" },
+          { title: "Linguistique générale", level: "L1", semester: "S1" },
+          { title: "Civilisation africaine", level: "L1", semester: "S1" },
+          { title: "Civilisation américaine", level: "L1", semester: "S1" },
+          { title: "Civilisation britannique", level: "L1", semester: "S1" },
+          { title: "LV2 : Allemand - Arabe - Espagnol (une langue au choix)", level: "L1", semester: "S1" },
+          { title: "Technique d’expression française", level: "L1", semester: "S1" },
+          { title: "Informatique", level: "L1", semester: "S1" },
+          { title: "Recherche documentaire", level: "L1", semester: "S1" },
+          // L1 — Semestre 2
+          { title: "Version", level: "L1", semester: "S2" },
+          { title: "Compréhension et expression écrites", level: "L1", semester: "S2" },
+          { title: "Grammaire anglaise", level: "L1", semester: "S2" },
+          { title: "Phonétique et Phonologie", level: "L1", semester: "S2" },
+          { title: "Littérature africaine", level: "L1", semester: "S2" },
+          { title: "Littérature américaine", level: "L1", semester: "S2" },
+          { title: "Littérature britannique", level: "L1", semester: "S2" },
+          { title: "LV2 : Allemand - Arabe - Espagnol (une langue au choix)", level: "L1", semester: "S2" },
+          { title: "Informatique", level: "L1", semester: "S2" },
+          // L2 — Semestre 3
           { title: "Thème", level: "L2", semester: "S1" },
-          { title: "Version", level: "L2", semester: "S1" },
-          { title: "Technique de la rédaction académique", level: "L2", semester: "S1" },
-          { title: "Variables, échantillonnage et technique de collecte de données", level: "L2", semester: "S1" },
-          { title: "Technique de l’Expression Écrite et Orale (TEEO)", level: "L2", semester: "S1" },
-          { title: "Allemand/Espagnol", level: "L2", semester: "S1" },
-          { title: "Initiation à la gestion de projet", level: "L2", semester: "S1" },
-          // L2 — Semestre 4 (codes non fiables dans le document source : omis)
-          { title: "Phonologie", level: "L2", semester: "S2" },
-          { title: "Figures de style", level: "L2", semester: "S2" },
-          { title: "Histoire économique du Royaume-Uni", level: "L2", semester: "S2" },
-          { title: "Histoire économique de l’Afrique", level: "L2", semester: "S2" },
-          { title: "Histoire économique de l’Amérique", level: "L2", semester: "S2" },
-          { title: "Anglais de l’informatique", level: "L2", semester: "S2" },
-          { title: "Analyse linguistique", level: "L2", semester: "S2" },
-          { title: "Teaching English as a Foreign Language", level: "L2", semester: "S2" },
-          { title: "Grammaire contextuelle et fonctionnelle", level: "L2", semester: "S2" },
-          { title: "Technique de rédaction académique", level: "L2", semester: "S2" },
-          { title: "Projet de recherche et planification", level: "L2", semester: "S2" },
-          { title: "Plagiat, éthique et politique en sciences sociales", level: "L2", semester: "S2" },
-          { title: "Styles de référence", level: "L2", semester: "S2" },
-          { title: "Initiation à la rédaction d’un projet", level: "L2", semester: "S2" },
+          { title: "Compréhension et expression orales", level: "L2", semester: "S1" },
+          { title: "Grammaire anglaise", level: "L2", semester: "S1" },
+          { title: "Phonétique et phonologie", level: "L2", semester: "S1" },
+          { title: "Histoire de la pensée africaine", level: "L2", semester: "S1" },
+          { title: "Histoire de la pensée américaine", level: "L2", semester: "S1" },
+          { title: "Histoire de la pensée britannique", level: "L2", semester: "S1" },
+          { title: "LV2 : Allemand - Arabe - Espagnol (une langue au choix)", level: "L2", semester: "S1" },
+          { title: "Technique d’expression française", level: "L2", semester: "S1" },
+          { title: "Informatique", level: "L2", semester: "S1" },
+          // L2 — Semestre 4
+          { title: "Version", level: "L2", semester: "S2" },
+          { title: "Compréhension et expression écrites", level: "L2", semester: "S2" },
+          { title: "Grammaire anglaise", level: "L2", semester: "S2" },
+          { title: "Histoire de la langue", level: "L2", semester: "S2" },
+          { title: "Introduction à la sociolinguistique", level: "L2", semester: "S2" },
+          { title: "Littérature africaine", level: "L2", semester: "S2" },
+          { title: "Littérature américaine", level: "L2", semester: "S2" },
+          { title: "Littérature britannique", level: "L2", semester: "S2" },
+          { title: "LV2 : Allemand - Arabe - Espagnol (une langue au choix)", level: "L2", semester: "S2" },
+          { title: "Grammaire française", level: "L2", semester: "S2" },
+          { title: "Informatique", level: "L2", semester: "S2" },
+          { title: "Sociologie / Sport et santé (un cours au choix)", level: "L2", semester: "S2" },
+          // L3 — Semestre 5 (tronc commun + parcours Linguistique / Littératures et Civilisations)
+          { title: "Thème", level: "L3", semester: "S1" },
+          { title: "Version", level: "L3", semester: "S1" },
+          { title: "Stylistique 1", level: "L3", semester: "S1" },
+          { title: "Littérature et civilisation africaines", level: "L3", semester: "S1" },
+          { title: "Littérature et civilisation américaines", level: "L3", semester: "S1" },
+          { title: "Littérature et civilisation britanniques", level: "L3", semester: "S1" },
+          { title: "Littérature comparée", level: "L3", semester: "S1" },
+          { title: "Littérature orale", level: "L3", semester: "S1" },
+          { title: "Théories grammaticales", level: "L3", semester: "S1" },
+          { title: "Morphologie", level: "L3", semester: "S1" },
+          { title: "Sémantique et pragmatique", level: "L3", semester: "S1" },
+          { title: "Contact des langues", level: "L3", semester: "S1" },
+          { title: "Variations linguistiques", level: "L3", semester: "S1" },
+          { title: "Didactique des langues", level: "L3", semester: "S1" },
+          // L3 — Semestre 6 (tronc commun + parcours)
+          { title: "Thème", level: "L3", semester: "S2" },
+          { title: "Version", level: "L3", semester: "S2" },
+          { title: "Méthodologie de la recherche et de la rédaction académique 1", level: "L3", semester: "S2" },
+          { title: "Méthodologie de la recherche et de la rédaction académique 2", level: "L3", semester: "S2" },
+          { title: "Introduction au Droit", level: "L3", semester: "S2" },
+          { title: "Littérature et civilisation africaines", level: "L3", semester: "S2" },
+          { title: "Littérature et civilisation américaines", level: "L3", semester: "S2" },
+          { title: "Littérature et civilisation britanniques", level: "L3", semester: "S2" },
+          { title: "Littérature comparée", level: "L3", semester: "S2" },
+          { title: "Littérature orale", level: "L3", semester: "S2" },
+          { title: "Théories grammaticales", level: "L3", semester: "S2" },
+          { title: "Syntaxe", level: "L3", semester: "S2" },
+          { title: "Sémantique et pragmatique", level: "L3", semester: "S2" },
+          { title: "Contact des langues", level: "L3", semester: "S2" },
+          { title: "Variations linguistiques", level: "L3", semester: "S2" },
+          { title: "Didactique des langues", level: "L3", semester: "S2" },
+          // Master 1 — Semestre 1 (tronc commun + parcours)
+          { title: "Thème", level: "M1", semester: "S1" },
+          { title: "Version", level: "M1", semester: "S1" },
+          { title: "Théorie littéraire", level: "M1", semester: "S1" },
+          { title: "Esthétique littéraire", level: "M1", semester: "S1" },
+          { title: "Civilisation africaine", level: "M1", semester: "S1" },
+          { title: "Civilisation américaine", level: "M1", semester: "S1" },
+          { title: "Civilisation britannique", level: "M1", semester: "S1" },
+          { title: "Approche comparative", level: "M1", semester: "S1" },
+          { title: "Théories grammaticales", level: "M1", semester: "S1" },
+          { title: "Sémantique et pragmatique", level: "M1", semester: "S1" },
+          { title: "Analyse du discours", level: "M1", semester: "S1" },
+          { title: "Variations linguistiques", level: "M1", semester: "S1" },
+          { title: "Stylistique", level: "M1", semester: "S1" },
+          { title: "Méthodologie de recherche en littérature", level: "M1", semester: "S1" },
+          { title: "Méthodologie de recherche en linguistique", level: "M1", semester: "S1" },
+          // Master 1 — Semestre 2 (tronc commun + parcours)
+          { title: "Thème", level: "M1", semester: "S2" },
+          { title: "Version", level: "M1", semester: "S2" },
+          { title: "Projet de recherche", level: "M1", semester: "S2" },
+          { title: "Littérature africaine", level: "M1", semester: "S2" },
+          { title: "Littérature américaine", level: "M1", semester: "S2" },
+          { title: "Littérature britannique", level: "M1", semester: "S2" },
+          { title: "Littérature comparée", level: "M1", semester: "S2" },
+          { title: "Littérature orale", level: "M1", semester: "S2" },
+          { title: "Théorie littéraire", level: "M1", semester: "S2" },
+          { title: "Méthodologie de recherche en littérature", level: "M1", semester: "S2" },
+          { title: "Théories grammaticales", level: "M1", semester: "S2" },
+          { title: "Lexicologie", level: "M1", semester: "S2" },
+          { title: "Sémantique et pragmatique", level: "M1", semester: "S2" },
+          { title: "Multilinguisme et aménagement linguistique", level: "M1", semester: "S2" },
+          { title: "Didactique des langues", level: "M1", semester: "S2" },
+          { title: "Analyse du discours", level: "M1", semester: "S2" },
+          { title: "Stylistique", level: "M1", semester: "S2" },
+          { title: "Méthodologie de recherche en linguistique", level: "M1", semester: "S2" },
+          // Master 2 — Semestre 3 (parcours)
+          { title: "Littérature africaine", level: "M2", semester: "S1" },
+          { title: "Littérature américaine", level: "M2", semester: "S1" },
+          { title: "Littérature britannique", level: "M2", semester: "S1" },
+          { title: "Littérature comparée", level: "M2", semester: "S1" },
+          { title: "Littérature orale", level: "M2", semester: "S1" },
+          { title: "Théorie littéraire", level: "M2", semester: "S1" },
+          { title: "Méthodologie de recherche en littérature", level: "M2", semester: "S1" },
+          { title: "Approche comparative", level: "M2", semester: "S1" },
+          { title: "Approche descriptive", level: "M2", semester: "S1" },
+          { title: "Multilinguisme et variations linguistiques", level: "M2", semester: "S1" },
+          { title: "Analyse du discours", level: "M2", semester: "S1" },
+          { title: "Planification linguistique", level: "M2", semester: "S1" },
+          { title: "Méthodologie de recherche en linguistique", level: "M2", semester: "S1" },
+          // Master 2 — Semestre 4
+          { title: "Mémoire de Master", level: "M2", semester: "S2" },
         ],
       },
       { name: "Arts" },
@@ -305,8 +387,8 @@ export const ACADEMIC_CATALOGUE: readonly FacultyCatalogue[] = [
     sources: [
       "https://www.uac.bj/ufr-entites-facultes-instituts-centres-uac/",
       "https://enseignementsuperieur.gouv.bj/uploads/universite_directory/85b712cd25f07f6b8487f34bbd4a8659.pdf",
-      "https://www.scribd.com/document/856036842/Les-Matieres-Du-Semestre-1-d-Anglais-Fllac-uac",
-      "https://www.scribd.com/document/884477659/Liste-Des-UEs-de-2e-Annee",
+      "https://www.scribd.com/document/785004602/Maquette-Anglais-Version-Finale-Du-05-Janvier-2024",
+      "https://www.scribd.com/document/776832094/Emploi-du-temps-provisoire-SEMESTRE-3",
     ],
   },
   {

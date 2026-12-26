@@ -16,8 +16,9 @@ import type { LicenceLevel, Semester } from "@/types/exam";
  *  - les matières connues sont structurellement valides (intitulé non vide,
  *    niveau/semestre dans les référentiels, code d'UE bien formé quand il
  *    est présent) ;
- *  - le périmètre documenté aujourd'hui (FLLAC — Anglais) garde ses comptes :
- *    L1 S1 = 16 matières sous 7 UE codées, L2 = 29 matières sans code.
+ *  - le périmètre documenté aujourd'hui (FLLAC — Anglais, maquette 2024)
+ *    garde ses comptes par niveau/semestre (119 matières, sans code d'UE
+ *    attribué : l'appariement UE ↔ élément est illisible dans la source).
  */
 
 const LEVELS: readonly LicenceLevel[] = ["L1", "L2", "L3", "M1", "M2"];
@@ -59,17 +60,26 @@ describe("catalogue académique", () => {
     }
   });
 
-  it("FLLAC — Anglais : L1 S1 codé (16 matières, 7 UE) et L2 documenté sans codes", () => {
+  it("FLLAC — Anglais : maquette 2024 complète (119 matières, L1 → M2)", () => {
     const anglais = catalogueSubjects("FLLAC", "Anglais");
-    const l1s1 = anglais.filter((s) => s.level === "L1" && s.semester === "S1");
-    expect(l1s1).toHaveLength(16);
-    expect(new Set(l1s1.map((s) => s.ueCode))).toEqual(
-      new Set(["ANG1161", "ANG1162", "ANG1163", "ANG1164", "ANG1165", "ANG1166", "ANG1167"]),
-    );
-    const l2 = anglais.filter((s) => s.level === "L2");
-    expect(l2).toHaveLength(29);
-    expect(l2.every((s) => !s.ueCode)).toBe(true);
-    expect(anglais).toHaveLength(45);
+    const count = (level: LicenceLevel, semester: Semester) =>
+      anglais.filter((subject) => subject.level === level && subject.semester === semester).length;
+    expect(count("L1", "S1")).toBe(11);
+    expect(count("L1", "S2")).toBe(9);
+    expect(count("L2", "S1")).toBe(10);
+    expect(count("L2", "S2")).toBe(12);
+    expect(count("L3", "S1")).toBe(14);
+    expect(count("L3", "S2")).toBe(16);
+    expect(count("M1", "S1")).toBe(15);
+    expect(count("M1", "S2")).toBe(18);
+    expect(count("M2", "S1")).toBe(13);
+    expect(count("M2", "S2")).toBe(1);
+    expect(anglais).toHaveLength(119);
+    const titles = new Set(anglais.map((subject) => subject.title));
+    expect(titles.has("Grammaire anglaise")).toBe(true);
+    expect(titles.has("Introduction au Droit")).toBe(true);
+    expect(titles.has("Lexicologie")).toBe(true);
+    expect(titles.has("Mémoire de Master")).toBe(true);
   });
 
   it("un périmètre non documenté renvoie honnêtement zéro matière", () => {
