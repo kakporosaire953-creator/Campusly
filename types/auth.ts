@@ -29,23 +29,30 @@ export const FACULTIES: ReadonlyArray<{ code: FacultyCode; label: string }> = [
   { code: "FSS", label: "FSS — Sciences de la Santé" },
   { code: "FSA", label: "FSA — Sciences Agronomiques" },
   { code: "ENEAM", label: "ENEAM — Économie Appliquée" },
-  { code: "FLLAC", label: "FLLAC — Lettres & Langues" },
+  { code: "FLLAC", label: "FLLAC — Lettres, Langues, Arts & Communication" },
   { code: "FASHS", label: "FASHS — Sciences Humaines" },
   { code: "INJEPS", label: "INJEPS — Sports & Éducation" },
 ];
 
-/** Départements proposés par faculté (suggestions de saisie). */
+/** Départements proposés par faculté (suggestions de saisie).
+ * ---------------------------------------------------------------------------
+ * Noms repris du catalogue académique sourcé (`services/mocks/fixtures/
+ * catalogue.ts`, voir `docs/CATALOGUE_UAC.md`) : la parité exacte entre les
+ * deux listes est verrouillée par `tests/catalogue.test.ts`. Pour corriger
+ * un nom de département, modifier le catalogue puis cette liste dans le
+ * même commit — le test échouera sinon.
+ */
 export const DEPARTMENTS_BY_FACULTY: Readonly<Record<FacultyCode, readonly string[]>> = {
-  FAST: ["Mathématiques", "Physique", "Chimie", "Sciences Naturelles", "Informatique", "Géologie"],
-  FASEG: ["Économie", "Gestion", "Comptabilité et Finance", "Marketing", "Économétrie"],
+  FAST: ["Mathématiques", "Physique", "Chimie", "Biologie Végétale", "Zoologie", "Génétique", "Sciences de la Terre", "Biochimie et Biologie Cellulaire"],
+  FASEG: ["Sciences Économiques", "Sciences de Gestion"],
   FADESP: ["Droit Public", "Droit Privé", "Sciences Politiques"],
-  EPAC: ["Génie Civil", "Génie Électrique", "Génie Mécanique", "Architecture"],
-  FSS: ["Médecine générale", "Pharmacie", "Odontostomatologie", "Kinésithérapie"],
-  FSA: ["Production Végétale", "Production Animale et Pêche", "Nutrition"],
-  ENEAM: ["Gestion des Entreprises", "Statistiques", "Informatique de Gestion"],
-  FLLAC: ["Lettres Modernes", "Sciences du Langage & Communication", "Anglais"],
-  FASHS: ["Histoire & Archéologie", "Sociologie & Anthropologie", "Psychologie"],
-  INJEPS: ["STAPS", "Sciences de l'Éducation et de la Formation"],
+  EPAC: ["Génie Civil", "Génie Électrique", "Génie Informatique et Télécommunications", "Génie Mécanique et Énergétique", "Génie Biomédical", "Génie de l’Environnement"],
+  FSS: ["Médecine", "Pharmacie", "Odontostomatologie", "Assistants Sociaux (ESAS)", "Kinésithérapie (ESK)", "Nutrition et Diététique"],
+  FSA: ["Sciences et Techniques de Production Végétale", "Sciences et Techniques de Production Animale", "Nutrition et Sciences et Technologies Alimentaires", "Aménagement et Gestion de l’Environnement", "Économie, Socio-Anthropologie et Communication pour le Développement Rural"],
+  ENEAM: ["Statistique", "Planification du Développement", "Management des Organisations", "Informatique", "Expertise Comptable UEMOA"],
+  FLLAC: ["Lettres Modernes", "Sciences du Langage et de la Communication", "Études Germaniques", "Études Hispaniques", "Anglais", "Arts"],
+  FASHS: ["Histoire et Archéologie", "Géographie et Aménagement du Territoire", "Sociologie et Anthropologie", "Sciences de l’Éducation et de la Formation", "Philosophie", "Psychologie"],
+  INJEPS: ["Sciences et Techniques des Activités Physiques et Sportives (STAPS)", "Sciences et Techniques des Activités Socio-Éducatives (STASE)"],
 };
 
 /** Niveau académique (gamification), calculé côté serveur en production. */
