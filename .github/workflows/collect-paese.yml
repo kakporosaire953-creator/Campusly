@@ -74,11 +74,25 @@ jobs:
           echo "Poids avant compression : $BYTES octets"
           if [ "$BYTES" -gt 115000000 ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript
-            find public/documents/paese -name '*.pdf' -print0 | while IFS= read -r -d '' f; do
-              gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.5 -dPDFSETTINGS=/ebook -dNOPAUSE -dQUIET -dBATCH -sOutputFile="$f.tmp" "$f" >/dev/null 2>&1 || true
-              if [ -s "$f.tmp" ]; then mv "$f.tmp" "$f"; else rm -f "$f.tmp"; fi
-            done
-            echo "Poids après compression : $(du -sb public/documents/paese | cut -f1) octets"
+            compress() {
+              find public/documents/paese -name '*.pdf' -print0 | while IFS= read -r -d '' f; do
+                orig=$(stat -c%s "$f")
+                if gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.5 -dPDFSETTINGS="$1" -sColorConversionStrategy=Gray -sProcessColorModel=DeviceGray -dNOPAUSE -dQUIET -dBATCH -sOutputFile="$f.tmp" "$f" >/dev/null 2>&1 && [ -s "$f.tmp" ] && [ "$(stat -c%s "$f.tmp")" -lt "$orig" ]; then
+                  mv "$f.tmp" "$f"
+                else
+                  rm -f "$f.tmp"
+                fi
+              done
+            }
+            echo "Passe 1 : /ebook + niveaux de gris..."
+            compress /ebook
+            BYTES=$(du -sb public/documents/paese | cut -f1)
+            echo "Après passe 1 : $BYTES octets"
+            if [ "$BYTES" -gt 115000000 ]; then
+              echo "Passe 2 : /screen + niveaux de gris..."
+              compress /screen
+              echo "Après passe 2 : $(du -sb public/documents/paese | cut -f1) octets"
+            fi
           fi
 
       - name: Committer et pousser les copies (et le relevé)
