@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PLATFORM_STATS } from "@/config/site";
 import { FACULTIES } from "@/types";
+import { PUBLISHED_EXAM_COUNTS } from "@/services/mocks/fixtures/exams";
 
 /**
  * Page d'accueil — version originale du site statique (premier commit du
@@ -21,6 +23,14 @@ import { FACULTIES } from "@/types";
  *  - les liens `.html` deviennent les routes actuelles ;
  *  - les teintes violettes hors palette passent sur les jetons de marque
  *    (--brand-1, --accent, --success) pour la cohérence du design.
+ *
+ * Depuis l'ouverture : les chiffres du hero sont les compteurs réels de la
+ * plateforme (`PLATFORM_STATS` : épreuves publiées de l'archive PAESE-UAC,
+ * étudiants à 0 sans utilisateurs réels — le backend les alimentera), la
+ * section « démo » de l'originale est retirée, l'ouverture se fait en
+ * premier lieu pour la FLLAC (`OPENING_FACULTIES` dans `config/site.ts`),
+ * et le nombre d'épreuves de chaque faculté est affiché plus bas
+ * (`PUBLISHED_EXAM_COUNTS`, dérivé du catalogue publié).
  */
 export const metadata: Metadata = {
   title: { absolute: "Campusly — Plateforme Académique UAC" },
@@ -86,8 +96,8 @@ const FEATURES = [
   },
   {
     tone: "orange",
-    title: "Toutes les facultés UAC",
-    desc: "FAST, FADESP, FASEG, FLASH, EPAC, FSS, FSA, INJEPS, ENEAM — toutes couvertes.",
+    title: "Ouverture par faculté",
+    desc: "Ouverture en premier lieu pour la FLLAC (Lettres & Langues) — les autres facultés de l'UAC ouvriront ensuite.",
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -258,7 +268,7 @@ export default function HomePage() {
             </div>
             <div className="hero-stats">
               <div className="stat-item">
-                <div className="stat-number">500+</div>
+                <div className="stat-number">{PLATFORM_STATS.exams}</div>
                 <div className="stat-label">Épreuves</div>
               </div>
               <div className="stat-item">
@@ -266,33 +276,18 @@ export default function HomePage() {
                 <div className="stat-label">Facultés</div>
               </div>
               <div className="stat-item">
-                <div className="stat-number">2 000+</div>
+                <div className="stat-number">{PLATFORM_STATS.students}</div>
                 <div className="stat-label">Étudiants</div>
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 24 }}>
-              <div style={{ display: "flex" }} aria-hidden="true">
-                {[
-                  { ini: "K", bg: "linear-gradient(135deg,#132d46,#1f4260)" },
-                  { ini: "A", bg: "linear-gradient(135deg,#F57C00,#FF8F00)" },
-                  { ini: "R", bg: "linear-gradient(135deg,#0f7b52,#12936a)" },
-                  { ini: "+", bg: "linear-gradient(135deg,#1f4260,#fd8517)" },
-                ].map((a) => (
-                  <span
-                    key={a.ini}
-                    style={{
-                      width: 28, height: 28, borderRadius: "50%", background: a.bg, display: "flex",
-                      alignItems: "center", justifyContent: "center", fontSize: "0.65rem", fontWeight: 700,
-                      color: "#fff", marginRight: -8, border: "2px solid var(--bg)",
-                    }}
-                  >
-                    {a.ini}
-                  </span>
-                ))}
-              </div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-3)" }}>
-                <span style={{ color: "var(--text-2)", fontWeight: 600 }}>2 000+ étudiants</span> utilisent déjà Campusly
-              </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 24 }}>
+              <span style={{ color: "var(--text-2)", fontSize: "0.95rem" }} aria-hidden="true">
+                <i className="fa-solid fa-graduation-cap" />
+              </span>
+              <p style={{ fontSize: "0.82rem", color: "var(--text-2)", margin: 0, lineHeight: 1.5 }}>
+                Ouverture en premier lieu pour la{" "}
+                <strong style={{ color: "var(--text-1)" }}>FLLAC</strong> — les autres facultés ouvriront ensuite.
+              </p>
             </div>
           </div>
 
@@ -332,6 +327,52 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ─────────── ÉPREUVES PAR FACULTÉ (compteurs réels) ─────────── */}
+      <section className="section" id="epreuves-par-faculte" style={{ paddingTop: 0 }}>
+        <div className="section-center">
+          <span className="section-tag">Bibliothèque</span>
+          <h2 className="section-title">
+            Les épreuves, <span>faculté par faculté</span>
+          </h2>
+          <p className="section-desc">
+            Nombre d&apos;épreuves publiées pour chacune des facultés et instituts de l&apos;UAC,
+            d&apos;après l&apos;archive officielle PAESE-UAC. La FLLAC rejoindra la bibliothèque dès le
+            dépôt de ses annales.
+          </p>
+        </div>
+        <div className="grid-4" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 5%" }}>
+          {FACULTIES.map((faculty) => {
+            const count = PUBLISHED_EXAM_COUNTS[faculty.code];
+            const tile = (
+              <>
+                <div className="feature-icon blue" style={{ marginBottom: 12 }}>
+                  <span style={{ fontWeight: 800, fontSize: "0.72rem" }}>{faculty.code}</span>
+                </div>
+                <div style={{ fontSize: "1.6rem", fontWeight: 900, color: "var(--text-1)", lineHeight: 1.1 }}>
+                  {count}
+                </div>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-2)", margin: "2px 0 6px" }}>
+                  épreuves publiées
+                </div>
+                <h3 style={{ fontSize: "0.86rem", fontWeight: 800, color: "var(--text-1)", margin: 0, lineHeight: 1.35 }}>
+                  {faculty.label}
+                </h3>
+              </>
+            );
+            const style = { display: "flex", flexDirection: "column" as const, textDecoration: "none" };
+            return count > 0 ? (
+              <Link key={faculty.code} href={`/dashboard/epreuves?faculte=${faculty.code}`} className="card" style={style}>
+                {tile}
+              </Link>
+            ) : (
+              <div key={faculty.code} className="card" style={style}>
+                {tile}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -395,6 +436,7 @@ export default function HomePage() {
 
         {/* Campusly AI par import de documents */}
         <div
+          id="campusly-ai"
           style={{
             maxWidth: 1200, margin: "28px auto 0", padding: "0 5%",
           }}
@@ -527,146 +569,6 @@ export default function HomePage() {
             </ul>
             <Link href="/auth?tab=register" className="btn btn-primary" style={{ width: "100%" }}>
               Choisir ce plan
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ──────────────────── DÉMO EN ACTION (origine) ──────────────────── */}
-      <section
-        className="section"
-        id="demo"
-        style={{
-          background: "linear-gradient(135deg,rgba(19,45,70,0.08) 0%,rgba(253,133,23,0.05) 100%)",
-          borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)",
-        }}
-      >
-        <div className="section-center">
-          <span className="section-tag">Démonstration</span>
-          <h2 className="section-title">
-            Voyez Campusly <span>en action</span>
-          </h2>
-          <p className="section-desc">Découvrez comment nos étudiants révisent et progressent chaque jour.</p>
-        </div>
-
-        <div
-          className="demo-grid"
-          style={{ maxWidth: 900, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 20 }}
-        >
-          {/* Demo Quiz IA */}
-          <div style={{ background: "var(--grad-card)", border: "1px solid var(--border)", borderRadius: "var(--r-xl)", padding: 24, position: "relative", overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: "var(--grad-brand)" }} aria-hidden="true" />
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <span style={{ fontSize: "1.4rem", color: "var(--brand-1)" }} aria-hidden="true"><i className="fa-solid fa-bullseye" /></span>
-              <div>
-                <div style={{ fontWeight: 700, color: "var(--text-1)", fontSize: "0.9rem" }}>Quiz IA — Microéconomie</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>7 questions · GPT-4o-mini</div>
-              </div>
-              <span style={{ marginLeft: "auto", fontSize: "0.72rem", fontWeight: 700, color: "var(--success)", background: "rgba(15,123,82,0.12)", padding: "3px 10px", borderRadius: 999 }}>3/7</span>
-            </div>
-            <div style={{ height: 4, background: "var(--surface-2)", borderRadius: 999, marginBottom: 16, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: "43%", background: "var(--grad-brand)", borderRadius: 999 }} />
-            </div>
-            <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text-1)", marginBottom: 14 }}>
-              Qu&apos;est-ce que l&apos;élasticité-prix de la demande ?
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ padding: "9px 14px", background: "rgba(15,123,82,0.15)", border: "1px solid var(--success)", borderRadius: "var(--r-md)", fontSize: "0.8rem", color: "var(--success)", display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 20, height: 20, background: "var(--success)", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "0.7rem", fontWeight: 700, flexShrink: 0 }}>A</span>
-                La variation relative de la quantité demandée suite à une variation relative du prix{" "}
-                <i className="fa-solid fa-check" aria-hidden="true" />
-              </div>
-              <div style={{ padding: "9px 14px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", fontSize: "0.8rem", color: "var(--text-2)", display: "flex", alignItems: "center", gap: 8, opacity: 0.5 }}>
-                <span style={{ width: 20, height: 20, background: "var(--surface-2)", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", fontWeight: 700, flexShrink: 0 }}>B</span>
-                Le rapport entre l&apos;offre et la demande
-              </div>
-            </div>
-            <div style={{ marginTop: 12, padding: "10px 14px", background: "var(--surface)", borderRadius: "var(--r-md)", fontSize: "0.78rem", color: "var(--text-2)", lineHeight: 1.6 }}>
-              <i className="fa-solid fa-lightbulb" aria-hidden="true" /> L&apos;élasticité-prix mesure la sensibilité des consommateurs aux variations de prix.
-            </div>
-          </div>
-
-          {/* Demo Plan de révision */}
-          <div style={{ background: "var(--grad-card)", border: "1px solid var(--border)", borderRadius: "var(--r-xl)", padding: 24, position: "relative", overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: "linear-gradient(90deg,#132d46,#fd8517)" }} aria-hidden="true" />
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <span style={{ fontSize: "1.4rem", color: "var(--brand-1)" }} aria-hidden="true"><i className="fa-solid fa-clipboard-list" /></span>
-              <div>
-                <div style={{ fontWeight: 700, color: "var(--text-1)", fontSize: "0.9rem" }}>Plan de révision IA</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>Semaine 2 sur 3</div>
-              </div>
-              <span style={{ marginLeft: "auto", fontSize: "0.72rem", fontWeight: 700, color: "var(--brand-1)", background: "rgba(19,45,70,0.12)", padding: "3px 10px", borderRadius: 999 }}>67%</span>
-            </div>
-            <div style={{ height: 4, background: "var(--surface-2)", borderRadius: 999, marginBottom: 16, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: "67%", background: "linear-gradient(90deg,#132d46,#fd8517)", borderRadius: 999 }} />
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(15,123,82,0.08)", border: "1px solid rgba(15,123,82,0.3)", borderRadius: "var(--r-md)", opacity: 0.6 }}>
-                <div style={{ width: 18, height: 18, background: "var(--success)", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "0.7rem", flexShrink: 0 }} aria-hidden="true"><i className="fa-solid fa-check" /></div>
-                <div style={{ fontSize: "0.78rem", color: "var(--text-2)" }}>Lundi — Microéconomie Ch.3 (2h)</div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(19,45,70,0.1)", border: "1px solid rgba(19,45,70,0.4)", borderRadius: "var(--r-md)" }}>
-                <div style={{ width: 18, height: 18, border: "2px solid var(--brand-1)", borderRadius: 4, flexShrink: 0 }} aria-hidden="true" />
-                <div style={{ fontSize: "0.78rem", color: "var(--text-1)", fontWeight: 600 }}>Aujourd&apos;hui — Comptabilité Ch.5 (2h)</div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
-                <div style={{ width: 18, height: 18, border: "2px solid var(--border-2)", borderRadius: 4, flexShrink: 0 }} aria-hidden="true" />
-                <div style={{ fontSize: "0.78rem", color: "var(--text-2)" }}>Mercredi — Révision générale (1h)</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Demo Question du jour */}
-          <div style={{ background: "linear-gradient(135deg,rgba(19,45,70,0.12),rgba(253,133,23,0.08))", border: "1px solid rgba(19,45,70,0.3)", borderRadius: "var(--r-xl)", padding: 24 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <span style={{ fontSize: "1.4rem", color: "var(--brand-1)" }} aria-hidden="true"><i className="fa-solid fa-brain" /></span>
-              <div>
-                <div style={{ fontWeight: 700, color: "var(--text-1)", fontSize: "0.9rem" }}>Question du jour</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>Droit Civil · Aujourd&apos;hui</div>
-              </div>
-              <span style={{ marginLeft: "auto", fontSize: "0.68rem", fontWeight: 700, padding: "3px 10px", borderRadius: 999, background: "rgba(253,133,23,0.2)", color: "var(--accent)" }}>Quotidien</span>
-            </div>
-            <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text-1)", marginBottom: 12 }}>Qu&apos;est-ce que la capacité juridique ?</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              <div style={{ padding: "8px 12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", fontSize: "0.78rem", color: "var(--text-2)", display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 18, height: 18, background: "var(--surface-2)", borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.65rem", fontWeight: 700, flexShrink: 0 }}>A</span>
-                L&apos;aptitude à être titulaire de droits et d&apos;obligations
-              </div>
-              <div style={{ padding: "8px 12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--r-md)", fontSize: "0.78rem", color: "var(--text-2)", display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 18, height: 18, background: "var(--surface-2)", borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.65rem", fontWeight: 700, flexShrink: 0 }}>B</span>
-                Le droit de voter aux élections
-              </div>
-            </div>
-            <Link href="/auth?tab=register" className="btn btn-primary btn-sm" style={{ width: "100%", marginTop: 14, justifyContent: "center" }}>
-              Répondre <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-            </Link>
-          </div>
-
-          {/* Demo Forum */}
-          <div style={{ background: "var(--grad-card)", border: "1px solid var(--border)", borderRadius: "var(--r-xl)", padding: 24 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <span style={{ fontSize: "1.4rem", color: "var(--brand-1)" }} aria-hidden="true"><i className="fa-solid fa-comments" /></span>
-              <div>
-                <div style={{ fontWeight: 700, color: "var(--text-1)", fontSize: "0.9rem" }}>Forum étudiant</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>Questions récentes</div>
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ padding: 12, background: "var(--surface)", borderRadius: "var(--r-md)", borderLeft: "3px solid var(--success)" }}>
-                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-1)", marginBottom: 4 }}>Comment résoudre les équations différentielles ?</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>FAST · 2 réponses · <i className="fa-solid fa-check" aria-hidden="true" /> Résolu</div>
-              </div>
-              <div style={{ padding: 12, background: "var(--surface)", borderRadius: "var(--r-md)" }}>
-                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-1)", marginBottom: 4 }}>Différence entre droit public et privé ?</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>FADESP · 1 réponse · <i className="fa-solid fa-check" aria-hidden="true" /> Résolu</div>
-              </div>
-              <div style={{ padding: 12, background: "var(--surface)", borderRadius: "var(--r-md)" }}>
-                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-1)", marginBottom: 4 }}>Comment préparer Microéconomie en 2 semaines ?</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-3)" }}>FASEG · 0 réponse · En attente</div>
-              </div>
-            </div>
-            <Link href="/auth?tab=register" className="btn btn-outline btn-sm" style={{ width: "100%", marginTop: 14, justifyContent: "center" }}>
-              Rejoindre le forum <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </Link>
           </div>
         </div>

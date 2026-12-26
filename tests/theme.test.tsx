@@ -8,11 +8,6 @@ import { I18nProvider } from "@/lib/i18n/provider";
 import { getMessages } from "@/lib/i18n/dictionaries";
 import fr from "@/messages/fr.json";
 import en from "@/messages/en.json";
-import es from "@/messages/es.json";
-import de from "@/messages/de.json";
-import zhCN from "@/messages/zh-CN.json";
-import fon from "@/messages/fon.json";
-import yo from "@/messages/yo.json";
 import type { Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/types";
 
@@ -103,7 +98,7 @@ describe("langue", () => {
     vi.restoreAllMocks();
   });
 
-  it("affiche les sept langues dans leur écriture native", async () => {
+  it("affiche uniquement le français et l'anglais, dans leur écriture native", async () => {
     const user = userEvent.setup();
     renderPanel("fr");
 
@@ -111,8 +106,8 @@ describe("langue", () => {
     const languages = screen.getByRole("radiogroup", { name: /langue/i });
     const radios = within(languages).getAllByRole("radio");
 
-    expect(radios).toHaveLength(7);
-    for (const native of ["Français", "English", "Español", "Deutsch", "中文", "Fɔngbè", "Yorùbá"]) {
+    expect(radios).toHaveLength(2);
+    for (const native of ["Français", "English"]) {
       expect(within(languages).getAllByText(native).length).toBeGreaterThan(0);
     }
     expect(within(languages).getByRole("radio", { name: /Français/ })).toHaveAttribute("aria-checked", "true");
@@ -133,11 +128,6 @@ describe("dictionnaires", () => {
   const dictionaries: Record<Locale, Messages> = {
     fr: fr as Messages,
     en: en as Messages,
-    es: es as Messages,
-    de: de as Messages,
-    "zh-CN": zhCN as Messages,
-    fon: fon as Messages,
-    yo: yo as Messages,
   };
 
   const flatten = (value: unknown, prefix = ""): string[] => {
@@ -152,7 +142,7 @@ describe("dictionnaires", () => {
 
   const reference = new Set(flatten(fr));
 
-  it("les sept langues exposent exactement les mêmes clés", () => {
+  it("les deux langues (fr, en) exposent exactement les mêmes clés", () => {
     for (const [locale, messages] of Object.entries(dictionaries)) {
       const keys = new Set(flatten(messages));
       const missing = [...reference].filter((key) => !keys.has(key));

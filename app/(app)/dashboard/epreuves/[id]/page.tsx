@@ -52,12 +52,13 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ id:
           <dl className="profile-fields" style={{ marginBottom: 20 }}>
             {[
               ["Niveau", exam.level],
-              ["Semestre", exam.semester],
+              ["Semestre", exam.semester ?? "Non précisé"],
               ["Année universitaire", exam.academicYear],
-              ["Pages", String(exam.pages)],
+              ["Pages", exam.pages ? String(exam.pages) : "Non précisé"],
               ["Consultations", String(exam.downloads)],
               ["Contributeur", exam.contributorName ?? "—"],
               ["Publié le", formatDateFr(exam.publishedAt)],
+              ...(exam.sourceUrl ? [["Source", "Bibliothèque de l'UAC (PAESE-UAC)"]] : []),
             ].map(([label, value]) => (
               <div className="profile-field" key={label}>
                 <dt className="profile-field-label">{label}</dt>

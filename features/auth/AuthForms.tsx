@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ApiError } from "@/services/api/client";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/shared/CampuslyLogo";
-import { roleLabelKeys } from "@/config/site";
+import { OPENING_FACULTIES, roleLabelKeys } from "@/config/site";
 import { PreferencesPanel } from "@/components/shared/PreferencesPanel";
 import { useT } from "@/lib/i18n/provider";
 
@@ -63,7 +63,7 @@ export function AuthForms() {
     nom: "",
     email: "",
     matricule: "",
-    faculty: "FAST" as FacultyCode,
+    faculty: "FLLAC" as FacultyCode,
     department: "",
     teacherDepartment: "",
     subjects: "",
@@ -213,6 +213,30 @@ export function AuthForms() {
       </header>
 
       <main className="auth__main">
+        <div className="auth__layout">
+          <aside className="auth__brand-panel">
+            <p className="auth__brand-eyebrow">
+              <i className="fa-solid fa-graduation-cap" aria-hidden="true" /> {t("auth.panelEyebrow")}
+            </p>
+            <h2 className="auth__brand-title">{t("auth.panelTitle")}</h2>
+            <p className="auth__brand-text">{t("auth.panelText")}</p>
+            <ul className="auth__brand-points">
+              <li>
+                <i className="fa-solid fa-circle-check" aria-hidden="true" /> {t("auth.panelPointExams")}
+              </li>
+              <li>
+                <i className="fa-solid fa-circle-check" aria-hidden="true" /> {t("auth.panelPointAi")}
+              </li>
+              <li>
+                <i className="fa-solid fa-circle-check" aria-hidden="true" /> {t("auth.panelPointProgress")}
+              </li>
+            </ul>
+            <p className="auth__brand-opening">
+              <i className="fa-solid fa-building-columns" aria-hidden="true" /> {t("auth.openingFacultiesNote")}
+            </p>
+          </aside>
+
+          <div className="auth__column">
         <div className="auth__card">
           <div className="auth__intro">
             <p className="auth__eyebrow">
@@ -541,12 +565,13 @@ export function AuthForms() {
                             value={form.faculty}
                             onChange={(event) => set("faculty", event.target.value as FacultyCode)}
                           >
-                            {FACULTIES.map((faculty) => (
+                            {FACULTIES.filter((faculty) => OPENING_FACULTIES.includes(faculty.code)).map((faculty) => (
                               <option key={faculty.code} value={faculty.code}>
                                 {faculty.label}
                               </option>
                             ))}
                           </select>
+                          <p className="auth__hint">{t("auth.openingFacultiesNote")}</p>
                         </div>
                       </div>
 
@@ -621,7 +646,7 @@ export function AuthForms() {
                           value={form.faculty}
                           onChange={(event) => set("faculty", event.target.value as FacultyCode)}
                         >
-                          {FACULTIES.map((faculty) => (
+                          {FACULTIES.filter((faculty) => OPENING_FACULTIES.includes(faculty.code)).map((faculty) => (
                             <option key={faculty.code} value={faculty.code}>
                               {faculty.label}
                             </option>
@@ -679,6 +704,8 @@ export function AuthForms() {
           <p>
             {t("auth.demoAccounts")}
           </p>
+        </div>
+          </div>
         </div>
       </main>
 

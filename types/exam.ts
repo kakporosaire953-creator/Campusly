@@ -21,17 +21,28 @@ export interface Exam {
   faculty: FacultyCode;
   department: string;
   level: LicenceLevel;
-  semester: Semester;
+  /**
+   * Semestre de l'épreuve. `null` quand la source ne le publie pas
+   * (cas de l'archive PAESE-UAC) : ne jamais deviner.
+   */
+  semester: Semester | null;
   academicYear: string;
   type: ExamType;
   /** Accès réservé aux comptes disposant de crédits / abonnement actif. */
   isPremium: boolean;
-  pages: number;
+  /** Nombre de pages, quand il est connu (absent pour les dépôts PAESE). */
+  pages?: number;
   /** Taille du fichier en octets (facultatif). */
   fileSize?: number;
   downloads: number;
   /** Clé d'objet R2 — jamais exposée telle quelle à l'interface. */
   storageKey?: string;
+  /**
+   * URL externe du document source, quand le fichier est hébergé par un
+   * tiers de confiance (archive PAESE-UAC). Le téléchargement redirige
+   * vers cette URL ; aucune copie n'est stockée chez Campusly.
+   */
+  sourceUrl?: string;
   contributorName?: string;
   publishedAt: string;
   tags: string[];

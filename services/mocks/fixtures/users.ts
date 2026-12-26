@@ -65,8 +65,11 @@ const SEEDS: DemoUserSeed[] = [
     role: "learner",
     teacherStatus: "none",
     matricule: "23180001",
-    faculty: "FAST",
-    department: "Informatique",
+    // Ouverture FLLAC d'abord (OPENING_FACULTIES) : l'étudiant de
+    // démonstration est en FLLAC / Anglais, comme les premières facultés
+    // réellement ouvertes aux visiteurs.
+    faculty: "FLLAC",
+    department: "Anglais",
     xp: 0,
     streakDays: 0,
     credits: 0,

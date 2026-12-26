@@ -18,10 +18,15 @@ beforeEach(() => {
 });
 
 describe("examService (catalogue de l'application)", () => {
-  it("ne sert aucune épreuve fictive", async () => {
+  it("ne sert que des épreuves réelles sourcées (aucune fictive)", async () => {
     const all = await examService.list({ pageSize: 50 });
-    expect(all.total).toBe(0);
-    expect(all.items).toHaveLength(0);
+    expect(all.total).toBeGreaterThan(0);
+    for (const exam of all.items) {
+      // Chaque épreuve publiée pointe sur l'archive PAESE-UAC : rien
+      // n'est servi sans provenance vérifiable.
+      expect(exam.sourceUrl).toMatch(/^(\/documents\/paese\/\d+\.pdf|https:\/\/bu-uac\.org\/epreuves\/\d+\/link)$/);
+      expect(exam.contributorName).toContain("PAESE");
+    }
     expect(await examService.history()).toEqual([]);
     expect(await examService.contributions()).toEqual([]);
   });

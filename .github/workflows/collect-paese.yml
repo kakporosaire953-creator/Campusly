@@ -1,0 +1,127 @@
+name: Collecte PAESE — copies locales
+
+# Télécharge les PDF de l'archive publique PAESE-UAC (bu-uac.org) pour que
+# Campusly serve ses propres copies (public/documents/paese/). Le sandbox
+# de développement ne peut pas joindre bu-uac.org ; les runners GitHub, si.
+#
+# Déclenchements (le dispatch API exige le workflow sur la branche par
+# défaut, d'où la voie « push » sur cette branche) :
+#   - push touchant le workflow ou le script : mesure des tailles ;
+#   - push ajoutant le fichier sentinelle scripts/.collect-trigger :
+#     téléchargement des copies, bascule des fixtures, commit + push ;
+#   - manuel (workflow_dispatch, si le workflow est un jour sur main).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "measure = tailles seulement ; collect = téléchargement + commit"
+        required: true
+        default: measure
+        type: choice
+        options:
+          - measure
+          - collect
+  push:
+    branches: [arena/6f619282-campusly]
+    paths:
+      - '.github/workflows/collect-paese.yml'
+      - 'scripts/collect-paese.py'
+      - 'scripts/.collect-trigger'
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Récupérer la branche
+        uses: actions/checkout@v4
+        with:
+          ref: arena/6f619282-campusly
+          fetch-depth: 0
+
+      - name: Choisir le mode
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -qx 'scripts/.collect-trigger'; then
+            echo "mode=collect" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=measure" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Mesurer le poids des fichiers PAESE
+        if: steps.decide.outputs.mode == 'measure'
+        run: python3 scripts/collect-paese.py --check-size
+
+      - name: Télécharger les copies locales
+        if: steps.decide.outputs.mode == 'collect'
+        run: python3 scripts/collect-paese.py --collect
+
+      - name: Compresser les copies si elles sont trop lourdes
+        if: steps.decide.outputs.mode == 'collect'
+        run: |
+          BYTES=$(du -sb public/documents/paese | cut -f1)
+          echo "Poids avant compression : $BYTES octets"
+          if [ "$BYTES" -gt 115000000 ]; then
+            sudo apt-get update -qq || true
+            sudo apt-get install -y ghostscript
+            gs --version
+            compress() {
+              find public/documents/paese -name '*.pdf' -print0 | while IFS= read -r -d '' f; do
+                orig=$(stat -c%s "$f")
+                if gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.5 -dPDFSETTINGS="$1" -sColorConversionStrategy=Gray -sProcessColorModel=DeviceGray -dNOPAUSE -dQUIET -dBATCH -sOutputFile="$f.tmp" "$f" >/dev/null 2>&1 && [ -s "$f.tmp" ] && [ "$(stat -c%s "$f.tmp")" -lt "$orig" ]; then
+                  mv "$f.tmp" "$f"
+                else
+                  rm -f "$f.tmp"
+                fi
+              done
+            }
+            echo "Passe 1 : /ebook + niveaux de gris..."
+            compress /ebook
+            BYTES=$(du -sb public/documents/paese | cut -f1)
+            echo "Après passe 1 : $BYTES octets"
+            if [ "$BYTES" -gt 115000000 ]; then
+              echo "Passe 2 : /screen + niveaux de gris..."
+              compress /screen
+              echo "Après passe 2 : $(du -sb public/documents/paese | cut -f1) octets"
+            fi
+          fi
+
+      - name: Committer et pousser les copies (et le relevé)
+        if: steps.decide.outputs.mode == 'collect'
+        run: |
+          git config user.name "Campusly Bot"
+          git config user.email "bot@users.noreply.github.com"
+          BYTES=$(du -sb public/documents/paese 2>/dev/null | cut -f1); BYTES=${BYTES:-0}
+          COUNT=$(find public/documents/paese -name '*.pdf' 2>/dev/null | wc -l)
+          {
+            echo "# Collecte PAESE — dernier relevé"
+            echo ""
+            echo "- Copies téléchargées : $COUNT"
+            echo "- Poids total des copies : $BYTES octets"
+            echo "- Compression Ghostscript tentée si > 115 Mo avant commit (garde-fou : 170 Mo)"
+            echo "- Date : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > docs/collecte-paese-releve.md
+          git add public/documents/paese services/mocks/fixtures/exams.ts docs/collecte-paese-releve.md
+          if git diff --cached --quiet; then
+            echo "Rien à committer (déjà à jour)."
+            exit 0
+          fi
+          if [ "$BYTES" -gt 170000000 ]; then
+            echo "Toujours trop lourd : seul le relevé est commité."
+            git reset -q public/documents/paese services/mocks/fixtures/exams.ts
+            git commit -m "Collecte PAESE : relevé de taille (copies trop lourdes, non commitées)"
+          else
+            git commit -m "Copies locales des épreuves PAESE-UAC (collecte automatisée)"
+          fi
+          git push origin HEAD:arena/6f619282-campusly

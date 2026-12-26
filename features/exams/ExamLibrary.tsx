@@ -15,9 +15,9 @@ const PAGE_SIZE = 9;
 
 /**
  * Bibliothèque d'épreuves : recherche, filtres, tri, pagination et favoris.
- * Aucun document fictif n'est présenté : tant qu'aucune épreuve réelle n'est
- * publiée, l'interface affiche un état vide explicite. Le jour où le backend
- * expose le catalogue, seule la source de données change.
+ * Aucun document fictif n'est présenté : sans résultat pour les filtres (ou
+ * catalogue vide), l'interface affiche un état vide explicite. Le jour où le
+ * backend expose le catalogue, seule la source de données change.
  */
 export function ExamLibrary({ initialFaculty }: { initialFaculty?: string }) {
   const { toast } = useToast();
@@ -397,7 +397,7 @@ function ExamCard({
           </Link>
         </h3>
         <p style={{ fontSize: "0.76rem", color: "var(--text-2)", margin: 0 }}>
-          {exam.department} · {exam.level} · {exam.semester} · {exam.academicYear}
+          {[exam.department, exam.level, exam.semester, exam.academicYear].filter(Boolean).join(" · ")}
         </p>
       </div>
 
@@ -412,7 +412,7 @@ function ExamCard({
 
       <div className="row-between" style={{ marginTop: "auto", paddingTop: 6 }}>
         <span style={{ fontSize: "0.72rem", color: "var(--text-2)" }}>
-          {exam.pages} p. · {exam.downloads} vues
+          {exam.pages ? `${exam.pages} p. · ` : ""}{exam.downloads} vues
         </span>
         <Link href={`/dashboard/epreuves/${exam.id}`} className="btn btn-ghost btn-sm">
           Ouvrir la fiche
