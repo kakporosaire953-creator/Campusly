@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ACADEMIC_CATALOGUE, catalogueSubjects, facultyCatalogue } from "@/services/mocks/fixtures/catalogue";
+import { ACADEMIC_CATALOGUE, catalogueSubjects, facultyCatalogue } from "@/services/data/catalogue";
 import fs from "node:fs";
 import path from "node:path";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { examService } from "@/services/examService";
-import { PUBLISHED_EXAMS, PUBLISHED_EXAM_COUNTS } from "@/services/mocks/fixtures/exams";
+import { PUBLISHED_EXAMS, PUBLISHED_EXAM_COUNTS } from "@/services/data/exams";
 import { PLATFORM_STATS } from "@/config/site";
 import type { LicenceLevel, Semester } from "@/types/exam";
 
 /**
- * Catalogue académique de l'UAC (services/mocks/fixtures/catalogue.ts).
+ * Catalogue académique de l'UAC (services/data/catalogue.ts).
  *
  * Garde-fous de cohérence :
  *  - les dix facultés du référentiel (`FACULTIES`) sont cataloguées, sans doublon ;

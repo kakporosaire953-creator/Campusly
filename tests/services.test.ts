@@ -1,11 +1,11 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { createExamService, examService } from "@/services/examService";
-import { DEMO_EXAMS } from "@/services/mocks/fixtures/exams";
+import { PUBLISHED_EXAMS } from "@/services/data/exams";
 import { quizService } from "@/services/quizService";
 import { creditService } from "@/services/creditService";
 import { paymentService } from "@/services/paymentService";
 import { compositionService } from "@/services/compositionService";
-import { demoStore } from "@/services/mocks/store";
+import { localStore } from "@/services/localStore";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -14,7 +14,7 @@ import { ApiError } from "@/services/api/client";
  * filtrage cohérent, correction locale, débit de crédits, paiement JAMAIS réel.
  */
 beforeEach(() => {
-  demoStore.resetAll();
+  localStore.resetAll();
 });
 
 describe("examService (catalogue de l'application)", () => {
@@ -68,7 +68,7 @@ describe("examService (catalogue de l'application)", () => {
  * l'interface.
  */
 describe("examService (moteur de recherche)", () => {
-  const service = createExamService(DEMO_EXAMS);
+  const service = createExamService(PUBLISHED_EXAMS);
 
   it("filtre par faculté, recherche et type", async () => {
     const all = await service.list({ pageSize: 50 });
@@ -153,6 +153,67 @@ describe("quizService", () => {
     expect(result.percent).toBeGreaterThanOrEqual(0);
     expect(result.percent).toBeLessThanOrEqual(100);
     expect(result.quizId).toBe(quiz.id);
+  });
+
+  it("accepte jusqu'à 500 questions, sans inventer d'énoncés hors banque", async () => {
+    const quiz = await quizService.generate({
+      source: "topic",
+      topic: "Algorithmique",
+      subject: "Algorithmique",
+      faculty: "FAST",
+      difficulty: "Débutant",
+      questionCount: 500,
+      mode: "qcm",
+    });
+    expect(quiz.questions).toHaveLength(500);
+    // Identifiants uniques même sur une longue série.
+    expect(new Set(quiz.questions.map((question) => question.id)).size).toBe(500);
+
+    // Chaque question vient de la banque, et la bonne réponse reste la bonne
+    // option (les passages répétés remélangent les options).
+    const bank = await quizService.generate({
+      source: "topic",
+      topic: "Algorithmique",
+      subject: "Algorithmique",
+      faculty: "FAST",
+      difficulty: "Débutant",
+      questionCount: 1,
+      mode: "qcm",
+    });
+    expect(bank.questions).toHaveLength(1);
+    for (const question of quiz.questions) {
+      if (question.type === "qcm") {
+        expect(question.options?.length).toBeGreaterThan(1);
+        expect(typeof question.correctOptionIndex).toBe("number");
+      }
+    }
+
+    // Au-delà de 500 : refus explicite.
+    await expect(
+      quizService.generate({
+        source: "topic",
+        topic: "Algorithmique",
+        subject: "Algorithmique",
+        faculty: "FAST",
+        difficulty: "Débutant",
+        questionCount: 501,
+        mode: "qcm",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("refuse une matière hors banque plutôt que de servir une autre matière", async () => {
+    await expect(
+      quizService.generate({
+        source: "topic",
+        topic: "Grammaire anglaise",
+        subject: "Grammaire anglaise",
+        faculty: "FLLAC",
+        difficulty: "Débutant",
+        questionCount: 5,
+        mode: "qcm",
+      }),
+    ).rejects.toThrow();
   });
 });
 

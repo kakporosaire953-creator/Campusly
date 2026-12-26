@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
-import { formatDateFr } from "@/services/mocks/store";
+import { formatDateFr } from "@/services/localStore";
 import { ExamWhatsAppShare } from "./WhatsAppShare";
 
 const PAGE_SIZE = 9;

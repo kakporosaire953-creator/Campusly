@@ -1,5 +1,5 @@
 /**
- * notificationService — SIMULATION frontend
+ * notificationService — fonctionnement local en attendant le backend du module
  * Aucune notification n'est envoyée (ni e-mail, ni push).
  * Endpoints futurs : GET /api/notifications, POST /api/notifications/:id/read,
  * POST /api/notifications/read-all, GET/PATCH /api/notifications/preferences.
@@ -12,20 +12,20 @@ import type {
   NotificationServiceContract,
   WhatsAppAlertPreferences,
 } from "@/types";
-import { DEMO_NOTIFICATIONS, DEMO_NOTIFICATION_PREFERENCES } from "./mocks/fixtures/notifications";
-import { PUBLISHED_EXAMS } from "./mocks/fixtures/exams";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { NOTIFICATIONS, NOTIFICATION_PREFERENCES } from "./data/notifications";
+import { PUBLISHED_EXAMS } from "./data/exams";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const LIST_KEY = "notifications";
 const PREFS_KEY = "notification-preferences";
 
 class NotificationService implements NotificationServiceContract {
   private all(): AppNotification[] {
-    return demoStore.read<AppNotification[]>(LIST_KEY, DEMO_NOTIFICATIONS);
+    return localStore.read<AppNotification[]>(LIST_KEY, NOTIFICATIONS);
   }
 
   async list(query?: { unreadOnly?: boolean; page?: number; pageSize?: number }) {
-    await demoDelay(90);
+    await localDelay(90);
     const all = this.all();
     const filtered = query?.unreadOnly ? all.filter((item) => !item.read) : all;
     return {
@@ -36,16 +36,16 @@ class NotificationService implements NotificationServiceContract {
   }
 
   async markAsRead(id: string): Promise<void> {
-    await demoDelay(60);
-    demoStore.write(
+    await localDelay(60);
+    localStore.write(
       LIST_KEY,
       this.all().map((item) => (item.id === id ? { ...item, read: true } : item)),
     );
   }
 
   async markAllAsRead(): Promise<void> {
-    await demoDelay(80);
-    demoStore.write(
+    await localDelay(80);
+    localStore.write(
       LIST_KEY,
       this.all().map((item) => ({ ...item, read: true })),
     );
@@ -64,7 +64,7 @@ class NotificationService implements NotificationServiceContract {
       createdAt: nowIso(),
       ...entry,
     };
-    demoStore.write(LIST_KEY, [notification, ...this.all()]);
+    localStore.write(LIST_KEY, [notification, ...this.all()]);
   }
 
   /**
@@ -82,13 +82,13 @@ class NotificationService implements NotificationServiceContract {
     const current = PUBLISHED_EXAMS.filter((exam) => exam.faculty === user.faculty);
     const ids = current.map((exam) => exam.id);
     const key = `known-exam-ids:${user.id}`;
-    const known = demoStore.read<string[] | null>(key, null);
+    const known = localStore.read<string[] | null>(key, null);
     if (known === null) {
-      demoStore.write(key, ids);
+      localStore.write(key, ids);
       return 0;
     }
     const fresh = current.filter((exam) => !known.includes(exam.id));
-    demoStore.write(key, ids);
+    localStore.write(key, ids);
     if (fresh.length === 0) return 0;
     if (user.whatsappAlerts && !user.whatsappAlerts.newExams) return fresh.length;
     const first = fresh[0];
@@ -102,14 +102,14 @@ class NotificationService implements NotificationServiceContract {
   }
 
   async preferences(): Promise<NotificationPreferences> {
-    await demoDelay(50);
-    return demoStore.read<NotificationPreferences>(PREFS_KEY, DEMO_NOTIFICATION_PREFERENCES);
+    await localDelay(50);
+    return localStore.read<NotificationPreferences>(PREFS_KEY, NOTIFICATION_PREFERENCES);
   }
 
   async updatePreferences(input: Partial<NotificationPreferences>): Promise<NotificationPreferences> {
-    await demoDelay(120);
+    await localDelay(120);
     const next = { ...(await this.preferences()), ...input };
-    demoStore.write(PREFS_KEY, next);
+    localStore.write(PREFS_KEY, next);
     return next;
   }
 

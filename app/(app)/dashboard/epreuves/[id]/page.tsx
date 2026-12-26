@@ -6,7 +6,7 @@ import { ApiError } from "@/services/api/client";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ExamDetailActions } from "@/features/exams/ExamDetailActions";
-import { formatDateFr } from "@/services/mocks/store";
+import { formatDateFr } from "@/services/localStore";
 
 export async function generateMetadata() {
   return pageMetadata("examDetailTitle", "/dashboard/epreuves");

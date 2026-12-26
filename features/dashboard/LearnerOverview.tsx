@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressBar, StatCard } from "@/components/ui/Progress";
 import { Badge } from "@/components/ui/Badge";
 import { ErrorState, LoadingGrid, EmptyState } from "@/components/ui/States";
-import { formatRelativeFr } from "@/services/mocks/store";
+import { formatRelativeFr } from "@/services/localStore";
 import { roleLabelKeys } from "@/config/site";
 import { useT } from "@/lib/i18n/provider";
 

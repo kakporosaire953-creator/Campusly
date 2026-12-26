@@ -1,7 +1,7 @@
 # Catalogue académique de l'UAC — structure trouvée et limites
 
 > Recherche effectuée le 26 décembre 2026. Données appliquées dans
-> `services/mocks/fixtures/catalogue.ts` (source de vérité) et
+> `services/data/catalogue.ts` (source de vérité) et
 > `DEPARTMENTS_BY_FACULTY` (`types/auth.ts`, parité verrouillée par
 > `tests/catalogue.test.ts`).
 >
@@ -184,7 +184,7 @@ facultés du référentiel Campusly ont été sondées).
 | Autres | 100 | ❌ entité non attribuée (aucune faculté identifiable) |
 
 Les **616 épreuves** publiées vivent dans `PUBLISHED_EXAMS`
-(`services/mocks/fixtures/exams.ts`, générées depuis le relevé — ne pas
+(`services/data/exams.ts`, générées depuis le relevé — ne pas
 éditer à la main). **Copies locales** : les PDF sont rapatriés dans
 `public/documents/paese/<id>.pdf` par `scripts/collect-paese.py` (il
 télécharge depuis bu-uac.org puis bascule `sourceUrl` vers les copies

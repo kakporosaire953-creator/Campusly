@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ErrorState, LoadingGrid, EmptyState } from "@/components/ui/States";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { formatDateFr } from "@/services/mocks/store";
+import { formatDateFr } from "@/services/localStore";
 import { useSession } from "@/features/auth/SessionProvider";
 
 type Decision = "approved" | "rejected" | null;

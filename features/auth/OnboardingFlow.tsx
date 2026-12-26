@@ -6,8 +6,8 @@ import { DEPARTMENTS_BY_FACULTY, FACULTIES, type FacultyCode, type ProfileUpdate
 import { useSession } from "@/features/auth/SessionProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { authService } from "@/services/authService";
-import { demoStore } from "@/services/mocks/store";
-import { facultyCatalogue } from "@/services/mocks/fixtures/catalogue";
+import { localStore } from "@/services/localStore";
+import { facultyCatalogue } from "@/services/data/catalogue";
 
 /**
  * Centres d'intérêt génériques, par faculté, quand la maquette du département
@@ -120,7 +120,7 @@ const titleStyle = {
  * filière déclarés.
  *
  * Les options viennent du catalogue académique officiel
- * (`services/mocks/fixtures/catalogue.ts`) : départements de la faculté,
+ * (`services/data/catalogue.ts`) : départements de la faculté,
  * filières rattachées au département ou publiées au niveau de la faculté, et
  * matières connues du département quand la maquette est collectée. Quand une
  * maquette n'est pas encore connue, l'étape « matières » propose des centres
@@ -220,7 +220,7 @@ export function OnboardingFlow() {
       }
       const updated = await authService.updateProfile(input);
       setUser(updated);
-      demoStore.write("onboarding", {
+      localStore.write("onboarding", {
         faculty,
         department: dept,
         filiere: filiere.trim(),

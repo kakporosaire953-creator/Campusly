@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/Progress";
 import { Badge } from "@/components/ui/Badge";
 import { ErrorState, LoadingGrid, EmptyState } from "@/components/ui/States";
-import { formatRelativeFr } from "@/services/mocks/store";
+import { formatRelativeFr } from "@/services/localStore";
 
 /**
  * Centre de pilotage enseignant.

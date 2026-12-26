@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addPlannedExam,
   computeStreakDays,
@@ -15,9 +15,15 @@ import {
 import { notificationService } from "@/services/notificationService";
 import { authService } from "@/services/authService";
 import { quizService } from "@/services/quizService";
-import { demoStore } from "@/services/mocks/store";
-import { PUBLISHED_EXAMS } from "@/services/mocks/fixtures/exams";
+import { localStore } from "@/services/localStore";
+import { PUBLISHED_EXAMS } from "@/services/data/exams";
 import { buildExamShareText } from "@/features/exams/WhatsAppShare";
+
+vi.mock("@/services/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/api/client")>();
+  const { createMockApiClient } = await import("./backendMock");
+  return { ...actual, apiClient: createMockApiClient(actual.ApiError) };
+});
 
 /**
  * Boucle de rétention : opt-in WhatsApp, plan personnel et compte à rebours,
@@ -183,7 +189,7 @@ describe("nouvelles épreuves (détection locale)", () => {
 
     // On simule une parution : la référence ne contient plus la première épreuve FAST.
     const key = `known-exam-ids:${user.id}`;
-    demoStore.write(
+    localStore.write(
       key,
       fastExams.slice(1).map((exam) => exam.id),
     );
@@ -211,7 +217,7 @@ describe("nouvelles épreuves (détection locale)", () => {
     };
     await notificationService.syncNewExamsForUser(user);
     const key = `known-exam-ids:${user.id}`;
-    demoStore.write(key, []);
+    localStore.write(key, []);
     await notificationService.syncNewExamsForUser(user);
     const { items } = await notificationService.list();
     expect(items.some((item) => item.type === "exam")).toBe(false);

@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
 import { TextField } from "@/components/ui/Field";
-import { formatDateFr, formatRelativeFr } from "@/services/mocks/store";
+import { formatDateFr, formatRelativeFr } from "@/services/localStore";
 
 const STATUS_LABEL: Record<CompositionStatus, string> = {
   draft: "Brouillon",

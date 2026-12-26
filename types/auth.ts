@@ -36,7 +36,7 @@ export const FACULTIES: ReadonlyArray<{ code: FacultyCode; label: string }> = [
 
 /** Départements proposés par faculté (suggestions de saisie).
  * ---------------------------------------------------------------------------
- * Noms repris du catalogue académique sourcé (`services/mocks/fixtures/
+ * Noms repris du catalogue académique sourcé (`services/data/
  * catalogue.ts`, voir `docs/CATALOGUE_UAC.md`) : la parité exacte entre les
  * deux listes est verrouillée par `tests/catalogue.test.ts`. Pour corriger
  * un nom de département, modifier le catalogue puis cette liste dans le

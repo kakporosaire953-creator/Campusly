@@ -28,8 +28,8 @@ import type {
 } from "@/types";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { ApiError } from "./api/client";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
-import { PUBLISHED_EXAMS } from "./mocks/fixtures/exams";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
+import { PUBLISHED_EXAMS } from "./data/exams";
 
 const FAVORITES_KEY = "exam-favorites";
 
@@ -63,11 +63,11 @@ function unique<T>(values: T[]): T[] {
 export function createExamService(catalog: readonly Exam[] = []): ExamServiceContract {
   const all = (): readonly Exam[] => catalog;
 
-  const favoritesIds = (): string[] => demoStore.read<string[]>(FAVORITES_KEY, []);
+  const favoritesIds = (): string[] => localStore.read<string[]>(FAVORITES_KEY, []);
 
   return {
     async list(filters: ExamFilters = {}) {
-      await demoDelay();
+      await localDelay();
       const favorites = favoritesIds();
       let items = all().filter((exam) => {
         if (filters.search && !matchesSearch(exam, filters.search)) return false;
@@ -97,14 +97,14 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
     },
 
     async getById(id: string): Promise<Exam> {
-      await demoDelay(60);
+      await localDelay(60);
       const exam = all().find((item) => item.id === id);
       if (!exam) throw ApiError.of("NOT_FOUND", "Ce document n'est pas disponible dans la bibliothèque.");
       return exam;
     },
 
     async facets(): Promise<ExamFacets> {
-      await demoDelay(60);
+      await localDelay(60);
       const fromCatalog = all();
       return {
         // Les facettes retombent sur la nomenclature de l'UAC quand le
@@ -124,17 +124,17 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
     },
 
     async favorites(): Promise<Exam[]> {
-      await demoDelay(50);
+      await localDelay(50);
       const favorites = favoritesIds();
       return all().filter((exam) => favorites.includes(exam.id));
     },
 
     async toggleFavorite(examId: string) {
-      await demoDelay(50);
+      await localDelay(50);
       const favorites = favoritesIds();
       const isFavorite = favorites.includes(examId);
       const next = isFavorite ? favorites.filter((id) => id !== examId) : [...favorites, examId];
-      demoStore.write(FAVORITES_KEY, next);
+      localStore.write(FAVORITES_KEY, next);
       return { favorited: !isFavorite };
     },
 
@@ -143,7 +143,7 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
     },
 
     async requestDownload(examId: string): Promise<ExamDownloadTicket> {
-      await demoDelay(120);
+      await localDelay(120);
       const exam = all().find((item) => item.id === examId);
       if (!exam) {
         throw ApiError.of("NOT_FOUND", "Ce document n'est pas disponible dans la bibliothèque.");
@@ -168,12 +168,12 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
     },
 
     async history(): Promise<ExamHistoryEntry[]> {
-      await demoDelay(40);
+      await localDelay(40);
       return [];
     },
 
     async submitContribution(input: ExamContributionInput): Promise<Contribution> {
-      await demoDelay(120);
+      await localDelay(120);
       const fields: Record<string, string> = {};
       if (!input.title?.trim()) fields.title = "Titre obligatoire";
       if (!input.subject?.trim()) fields.subject = "Matière obligatoire";

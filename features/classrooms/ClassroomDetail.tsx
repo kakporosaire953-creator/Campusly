@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { ProgressBar, StatCard } from "@/components/ui/Progress";
 import { ErrorState, LoadingGrid, EmptyState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatDateFr, formatRelativeFr } from "@/services/mocks/store";
+import { formatDateFr, formatRelativeFr } from "@/services/localStore";
 
 type Tab = "flux" | "ressources" | "devoirs" | "membres";
 

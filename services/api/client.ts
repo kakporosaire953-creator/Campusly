@@ -1,13 +1,11 @@
 /**
- * Client API — contrat d'accès au futur backend Campusly
+ * Client API — accès au backend Campusly (route handlers Next.js)
  * ---------------------------------------------------------------------------
- * ⚠️ PHASE FRONTEND : aucune route API n'existe et aucun appel réseau n'est
- * effectué. Ce module ne définit que :
- *  - la forme d'un client HTTP (pour la phase backend),
- *  - une erreur normalisée partagée par tous les services,
- *  - un client `unavailable` qui échoue explicitement si on l'utilise.
+ * Le backend d'authentification est réel (app/api/auth/*, serveur dans
+ * `server/`). Les autres modules (quiz, notifications…) migrent par étapes :
+ * leurs services gardent pour l'instant un fonctionnement local explicite.
  *
- * Voir `docs/API_CONTRACTS.md` pour la liste des endpoints.
+ * Voir `docs/BACKEND_AUTH.md` pour les endpoints d'authentification.
  */
 
 import type { ApiErrorBody, ApiErrorCode } from "@/types";
@@ -49,33 +47,64 @@ export interface ApiClient {
 }
 
 /**
- * Client de repli : toute tentative d'appel réel échoue proprement avec le
- * code `BACKEND_UNAVAILABLE`. Les composants n'appellent jamais ce client :
- * ils passent par les services simulés de `services/`.
+ * Client HTTP réel — appelle les route handlers Next.js du backend Campusly
+ * (`app/api/...`, même origine) avec `credentials: "include"` pour le cookie
+ * de session httpOnly. Déplie l'enveloppe { ok, data } / { ok, error } et
+ * convertit chaque échec en ApiError normalisée (code + champs par formulaire).
  */
-export class UnavailableApiClient implements ApiClient {
-  private fail(): never {
-    throw ApiError.of(
-      "BACKEND_UNAVAILABLE",
-      "Le backend Campusly n'est pas encore déployé. Cette interface fonctionne en mode démonstration.",
-    );
+export class HttpApiClient implements ApiClient {
+  private async request<T>(method: string, path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetch(path, {
+        method,
+        headers: {
+          ...(body !== undefined ? { "content-type": "application/json" } : {}),
+          ...(options?.headers ?? {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        credentials: "include",
+        signal: options?.signal,
+      });
+    } catch {
+      throw ApiError.of(
+        "BACKEND_UNAVAILABLE",
+        "Backend Campusly injoignable. Vérifie que le serveur est démarré, puis réessaie.",
+      );
+    }
+
+    const payload = (await response.json().catch(() => null)) as
+      | { ok?: boolean; data?: T; error?: ApiErrorBody }
+      | null;
+    if (!response.ok || payload?.ok === false) {
+      const error = payload?.error;
+      throw new ApiError(
+        {
+          code: error?.code ?? "INTERNAL",
+          message: error?.message ?? `Erreur du serveur (${response.status}).`,
+          fields: error?.fields,
+        },
+        response.status,
+      );
+    }
+    return payload?.data as T;
   }
 
-  async get<T>(_path: string, _options?: RequestOptions): Promise<T> {
-    return this.fail();
+  async get<T>(path: string, options?: RequestOptions): Promise<T> {
+    return this.request<T>("GET", path, undefined, options);
   }
 
-  async post<T>(_path: string, _body?: unknown, _options?: RequestOptions): Promise<T> {
-    return this.fail();
+  async post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    return this.request<T>("POST", path, body, options);
   }
 
-  async patch<T>(_path: string, _body?: unknown, _options?: RequestOptions): Promise<T> {
-    return this.fail();
+  async patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    return this.request<T>("PATCH", path, body, options);
   }
 
-  async delete<T>(_path: string, _options?: RequestOptions): Promise<T> {
-    return this.fail();
+  async delete<T>(path: string, options?: RequestOptions): Promise<T> {
+    return this.request<T>("DELETE", path, undefined, options);
   }
 }
 
-export const apiClient: ApiClient = new UnavailableApiClient();
+export const apiClient: ApiClient = new HttpApiClient();

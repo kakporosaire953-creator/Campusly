@@ -4,4 +4,4 @@
 
 import type { ForumThread } from "@/types";
 
-export const DEMO_THREADS: ForumThread[] = [];
+export const THREADS: ForumThread[] = [];

@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/ToastProvider";
 import { quizService } from "@/services/quizService";
-import { DEMO_SUMMARY } from "@/services/mocks/fixtures/quizzes";
+
 import { QuizRunner } from "./QuizRunner";
 import { DailyChallenge } from "./DailyChallenge";
 import { StudyPlan } from "./StudyPlan";
@@ -21,7 +21,7 @@ const MODES: Array<{ id: LearningMode; label: string; icon: string; description:
   { id: "qcm", label: "Mode 1 · QCM", icon: "fa-solid fa-list-check", description: "Questions à choix multiples avec correction immédiate." },
   { id: "open", label: "Mode 2 · Q / R", icon: "fa-solid fa-pen", description: "Questions ouvertes corrigées par mots-clés." },
   { id: "true_false", label: "Mode 3 · Vrai / Faux", icon: "fa-solid fa-square-check", description: "Affirmations à trancher rapidement." },
-  { id: "summary", label: "Mode 4 · Résumé", icon: "fa-solid fa-file-lines", description: "Synthèse pédagogique structurée du chapitre." },
+  { id: "summary", label: "Mode 4 · Résumé", icon: "fa-solid fa-file-lines", description: "Bientôt : synthèse du cours, quand le backend IA sera ouvert." },
   { id: "marathon", label: "Mode 5 · Marathon adaptatif", icon: "fa-solid fa-bolt", description: "Enchaînement progressif jusqu'au palier de maîtrise." },
 ];
 
@@ -220,16 +220,16 @@ export function RevisionHub() {
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label className="form-label" htmlFor="ai-count">
-                      Nombre de questions
+                      Nombre de questions (1 à 500)
                     </label>
                     <input
                       id="ai-count"
                       className="form-input"
                       type="number"
                       min={1}
-                      max={10}
+                      max={500}
                       value={questionCount}
-                      onChange={(event) => setQuestionCount(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
+                      onChange={(event) => setQuestionCount(Math.max(1, Math.min(500, Number(event.target.value) || 1)))}
                     />
                   </div>
                 </div>
@@ -366,16 +366,16 @@ export function RevisionHub() {
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="practice-count">
-                  Questions
+                  Questions (1 à 500)
                 </label>
                 <input
                   id="practice-count"
                   className="form-input"
                   type="number"
                   min={1}
-                  max={10}
+                  max={500}
                   value={questionCount}
-                  onChange={(event) => setQuestionCount(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
+                  onChange={(event) => setQuestionCount(Math.max(1, Math.min(500, Number(event.target.value) || 1)))}
                 />
               </div>
             </div>
@@ -394,17 +394,11 @@ export function RevisionHub() {
           ) : null}
 
           {mode === "summary" ? (
-            <Card>
-              <CardHeader title={DEMO_SUMMARY.title} subtitle="Mode 4 — Résumé pédagogique" icon="fa-solid fa-file-lines" />
-              <div className="stack" style={{ gap: 14 }}>
-                {DEMO_SUMMARY.sections.map((section) => (
-                  <div key={section.heading}>
-                    <h4 style={{ fontSize: "0.9rem", fontWeight: 800, color: "var(--text-1)", marginBottom: 4 }}>{section.heading}</h4>
-                    <p style={{ fontSize: "0.85rem", color: "var(--text-2)", lineHeight: 1.6, margin: 0 }}>{section.body}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            <EmptyState
+              icon="fa-solid fa-file-lines"
+              title="Résumé IA pas encore ouvert"
+              description="La synthèse de cours arrivera avec le backend IA : aucun résumé fictif n'est affiché en attendant. Entraîne-toi avec les modes QCM, Vrai / Faux et Marathon."
+            />
           ) : null}
 
           {mode !== "summary" && !practiceLoading && practiceQuiz ? (

@@ -3,13 +3,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
- * Comptes locaux et accès aux pages de l'espace connecté.
+ * Comptes du backend et accès aux pages de l'espace connecté.
  *
- * Il n'existe aucun compte pré-créé : sans inscription préalable sur
- * l'appareil, `getSession()` renvoie `null` et les pages de l'espace
- * renvoient vers /auth (en conservant la page demandée dans `?next`).
- * La connexion vérifie l'identifiant et le mot de passe choisis à
- * l'inscription ; les anciens identifiants de démonstration sont refusés.
+ * Le client API est branché sur les fonctions serveur réelles
+ * (tests/backendMock.ts) contre une base temporaire : aucun compte
+ * pré-créé, aucune session automatique — sans inscription,
+ * `getSession()` renvoie `null` et les pages renvoient vers /auth.
  */
 
 const replace = vi.fn();
@@ -21,6 +20,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/epreuves",
   useSearchParams: () => searchParams,
 }));
+
+vi.mock("@/services/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/api/client")>();
+  const { createMockApiClient } = await import("./backendMock");
+  return { ...actual, apiClient: createMockApiClient(actual.ApiError) };
+});
 
 const { authService } = await import("@/services/authService");
 const { notificationService } = await import("@/services/notificationService");
@@ -71,7 +76,7 @@ function renderAuth() {
   );
 }
 
-describe("comptes locaux (aucun compte démo)", () => {
+describe("comptes backend (aucun compte precree)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     replace.mockClear();
@@ -123,7 +128,7 @@ describe("comptes locaux (aucun compte démo)", () => {
     expect(await authService.getSession()).toBeNull();
   });
 
-  it("une ancienne session de démonstration stockée est purgée", async () => {
+  it("une ancienne session locale héritée est ignorée et nettoyée", async () => {
     window.localStorage.setItem(
       "campusly.web.demo.v1.session",
       JSON.stringify({

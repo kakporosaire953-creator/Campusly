@@ -1,12 +1,12 @@
 /**
- * quizService — SIMULATION frontend
- * ---------------------------------------------------------------------------
- * Génération de quiz à partir d'une banque de démonstration, correction
- * locale et historique des tentatives. La correction "IA" réelle, la
- * notation officielle et la persistance seront côté serveur.
- *
- * Endpoints futurs : POST /api/quizzes/generate, GET /api/quizzes/:id,
- * POST /api/quizzes/:id/attempts, GET /api/quizzes/:id/attempts.
+ * quizService — génération locale depuis la banque Campusly
+ * --------------------------------------------------------------------------
+ * La banque contient des questions rédigées pour l'application ; aucune
+ * question n'est inventée. Une série peut contenir jusqu'à 500 questions :
+ * au-delà de la taille de la banque de la matière, les questions repassent
+ * avec leurs options remélangées (entraînement répété), jamais d'énoncés
+ * fabriqués. La génération IA depuis un document sera un endpoint serveur
+ * dédié (POST /api/quizzes/generate) quand le module IA sera branché.
  */
 
 import type {
@@ -15,50 +15,113 @@ import type {
   QuizAttemptInput,
   QuizAttemptResult,
   QuizGenerationInput,
+  QuizQuestion,
   QuizQuestionResult,
   QuizServiceContract,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { DEMO_QUIZ_BANK, DEMO_QUIZZES } from "./mocks/fixtures/quizzes";
-import { computeLevel } from "./mocks/fixtures/users";
+import { QUIZ_BANK } from "./data/quizzes";
+import { computeLevel } from "./data/users";
 import { authService } from "./authService";
 import { computeStreakDays } from "./retentionService";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const GENERATED_KEY = "quizzes";
 const ATTEMPTS_KEY = "quiz-attempts";
 
-function findQuestionBank(subject: string) {
-  const key = Object.keys(DEMO_QUIZ_BANK).find((candidate) =>
-    subject.toLowerCase().includes(candidate.toLowerCase()),
-  );
-  return DEMO_QUIZ_BANK[key ?? Object.keys(DEMO_QUIZ_BANK)[0]] ?? [];
+/** Nombre maximal de questions par série générée (page Révision). */
+export const MAX_QUIZ_QUESTIONS = 500;
+
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
+function findQuestionBank(subject: string): QuizQuestion[] | null {
+  const needle = normalizeText(subject.trim());
+  const key = Object.keys(QUIZ_BANK).find((candidate) => {
+    const bankKey = normalizeText(candidate);
+    return needle.includes(bankKey) || bankKey.includes(needle);
+  });
+  return key ? QUIZ_BANK[key] ?? null : null;
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0 || 1;
+  return () => {
+    state = (state * 1_664_525 + 1_013_904_223) >>> 0;
+    return state / 4_294_967_296;
+  };
+}
+
+/** Copie d'une question avec options remélangées de façon déterministe (QCM). */
+function variantQuestion(question: QuizQuestion, index: number): QuizQuestion {
+  const copy: QuizQuestion = { ...question, id: `q-${index}-${uid("q")}` };
+  if (
+    question.type === "qcm" &&
+    question.options &&
+    question.options.length > 1 &&
+    typeof question.correctOptionIndex === "number"
+  ) {
+    const random = seededRandom(9_876_543 + index * 97);
+    const tagged = question.options.map((option, optionIndex) => ({
+      option,
+      wasCorrect: optionIndex === question.correctOptionIndex,
+    }));
+    for (let i = tagged.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+    }
+    copy.options = tagged.map((item) => item.option);
+    copy.correctOptionIndex = tagged.findIndex((item) => item.wasCorrect);
+  }
+  return copy;
+}
+
+/**
+ * Compose exactement `count` questions : la banque dans l'ordre pour le
+ * premier passage, puis des passages répétés aux options remélangées.
+ */
+function composeQuestions(bank: QuizQuestion[], count: number): QuizQuestion[] {
+  const questions: QuizQuestion[] = [];
+  let round = 0;
+  while (questions.length < count && bank.length > 0) {
+    const offset = bank.length > 0 ? round % bank.length : 0;
+    const rotated = [...bank.slice(offset), ...bank.slice(0, offset)];
+    for (const question of rotated) {
+      if (questions.length >= count) break;
+      questions.push(variantQuestion(question, questions.length));
+    }
+    round += 1;
+  }
+  return questions;
 }
 
 class QuizService implements QuizServiceContract {
   private allQuizzes(): Quiz[] {
-    const generated = demoStore.read<Quiz[]>(GENERATED_KEY, []);
-    return [...generated, ...DEMO_QUIZZES];
+    return localStore.read<Quiz[]>(GENERATED_KEY, []);
   }
 
   async generate(input: QuizGenerationInput): Promise<Quiz> {
-    await demoDelay(600);
+    await localDelay(600);
     if (!input.subject?.trim()) {
       throw ApiError.of("VALIDATION", "Indiquez une matière pour générer un quiz.", { subject: "Champ obligatoire" });
     }
-    if (input.questionCount < 1 || input.questionCount > 20) {
-      throw ApiError.of("VALIDATION", "Le nombre de questions doit être compris entre 1 et 20.");
+    if (!Number.isInteger(input.questionCount) || input.questionCount < 1 || input.questionCount > MAX_QUIZ_QUESTIONS) {
+      throw ApiError.of("VALIDATION", `Le nombre de questions doit être compris entre 1 et ${MAX_QUIZ_QUESTIONS}.`);
     }
 
     const bank = findQuestionBank(input.subject);
-    const questions = bank.slice(0, Math.min(input.questionCount, bank.length)).map((question) => ({
-      ...question,
-      id: uid("q"),
-    }));
-
-    if (questions.length === 0) {
-      throw ApiError.of("AI_UNAVAILABLE", "Aucune question de démonstration n'est disponible pour cette matière.");
+    if (!bank || bank.length === 0) {
+      throw ApiError.of(
+        "AI_UNAVAILABLE",
+        `Aucune question en banque pour « ${input.subject.trim()} » pour le moment (banque : ${Object.keys(QUIZ_BANK).join(", ")}). La génération IA serveur arrive avec le module IA.`,
+      );
     }
+
+    const questions = composeQuestions(bank, input.questionCount);
 
     const quiz: Quiz = {
       id: uid("quiz"),
@@ -68,24 +131,24 @@ class QuizService implements QuizServiceContract {
       difficulty: input.difficulty,
       mode: input.mode,
       questions,
-      origin: "ai",
+      origin: "bank",
       createdAt: nowIso(),
       estimatedMinutes: Math.max(3, questions.length * 2),
     };
 
-    demoStore.write(GENERATED_KEY, [quiz, ...demoStore.read<Quiz[]>(GENERATED_KEY, [])]);
+    localStore.write(GENERATED_KEY, [quiz, ...localStore.read<Quiz[]>(GENERATED_KEY, [])]);
     return quiz;
   }
 
   async getById(quizId: string): Promise<Quiz> {
-    await demoDelay(80);
+    await localDelay(80);
     const quiz = this.allQuizzes().find((item) => item.id === quizId);
     if (!quiz) throw ApiError.of("NOT_FOUND", "Quiz introuvable.");
     return quiz;
   }
 
   async submitAttempt(input: QuizAttemptInput): Promise<QuizAttemptResult> {
-    await demoDelay(400);
+    await localDelay(400);
     const quiz = await this.getById(input.quizId);
 
     const results: QuizQuestionResult[] = quiz.questions.map((question) => {
@@ -119,13 +182,13 @@ class QuizService implements QuizServiceContract {
       creditsSpent: 0,
     };
 
-    const attempts = demoStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
+    const attempts = localStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
     const stored = [result, ...attempts].slice(0, 30);
-    demoStore.write(ATTEMPTS_KEY, stored);
+    localStore.write(ATTEMPTS_KEY, stored);
 
     // Progression réelle : les points du quiz alimentent l'XP du profil et
     // la série se recalcule depuis les tentatives (jours calendaires
-    // consécutifs). Sans session locale, la tentative reste conservée.
+    // consécutifs). Sans session, la tentative reste conservée.
     try {
       const session = await authService.getSession();
       if (session) {
@@ -136,20 +199,20 @@ class QuizService implements QuizServiceContract {
         });
       }
     } catch {
-      /* compte local absent ou expiré : aucune progression à mettre à jour */
+      /* session absente ou expirée : aucune progression à mettre à jour */
     }
     return result;
   }
 
   async attempts(quizId?: string): Promise<QuizAttemptResult[]> {
-    await demoDelay(70);
-    const attempts = demoStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
+    await localDelay(70);
+    const attempts = localStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
     return quizId ? attempts.filter((attempt) => attempt.quizId === quizId) : attempts;
   }
 
   /** Dernière tentative enregistrée (pour le tableau de bord). */
   lastAttempt(): QuizAttemptResult | null {
-    const attempts = demoStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
+    const attempts = localStore.read<QuizAttemptResult[]>(ATTEMPTS_KEY, []);
     return attempts[0] ?? null;
   }
 

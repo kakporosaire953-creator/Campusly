@@ -39,8 +39,5 @@ export function computeLevel(xp: number): AcademicLevel {
   };
 }
 
-export const WEAK_TOPICS: Array<{ subject: string; mastery: number; priority: "Haute" | "Moyenne" }> = [];
 
-export const STRONG_TOPICS: Array<{ subject: string; mastery: number }> = [];
 
-export const WEEKLY_GOAL = { target: 0, current: 0, period: "Aucune révision enregistrée" };

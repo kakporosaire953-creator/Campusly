@@ -1,8 +1,9 @@
 /**
- * compositionService — SIMULATION frontend
+ * compositionService — fonctionnement local en attendant le backend du module
  * ---------------------------------------------------------------------------
- * La correction est effectuée localement à partir des corrigés de
- * démonstration. En production, la soumission d'une copie est un acte serveur
+ * Aucune composition n'est hébergée par défaut : seules les compositions
+ * créées par un enseignant (via le backend à venir) existeront. La correction
+ * d'une copie créée localement reste provisoire. En production, la soumission d'une copie est un acte serveur
  * horodaté, la note est calculée côté Worker et la validation relève de
  * l'enseignant.
  *
@@ -18,40 +19,34 @@ import type {
   CompositionServiceContract,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { DEMO_COMPOSITIONS, DEMO_COPIES } from "./mocks/fixtures/compositions";
+import { COMPOSITIONS, COPIES } from "./data/compositions";
 import { authService } from "./authService";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const COPIES_KEY = "composition-copies";
 
 class CompositionService implements CompositionServiceContract {
   async list(): Promise<Composition[]> {
-    await demoDelay();
-    // La composition de démonstration (FAST, algorithmique) n'est proposée
-    // qu'aux profils FAST et aux enseignants : l'ouverture se fait en FLLAC,
-    // un étudiant FLLAC ne doit pas la voir dans ses compositions à venir.
-    // Elle reste joignable par son code (DEMO26) via findByCode.
-    const session = await authService.getSession();
-    if (!session || session.user.role === "teacher" || session.user.faculty === "FAST") {
-      return DEMO_COMPOSITIONS;
-    }
-    return DEMO_COMPOSITIONS.filter((item) => !item.id.startsWith("demo-"));
+    await localDelay();
+    // Aucune composition hébergée par défaut : liste vide tant que le
+    // backend des compositions n'est pas ouvert aux enseignants.
+    return COMPOSITIONS;
   }
 
   async getById(id: string): Promise<Composition> {
-    await demoDelay(90);
-    const composition = DEMO_COMPOSITIONS.find((item) => item.id === id);
+    await localDelay(90);
+    const composition = COMPOSITIONS.find((item) => item.id === id);
     if (!composition) throw ApiError.of("NOT_FOUND", "Composition introuvable.");
     return composition;
   }
 
   async findByCode(code: string): Promise<Composition> {
-    await demoDelay(240);
+    await localDelay(240);
     const normalized = code.trim().toUpperCase();
     if (!normalized) {
       throw ApiError.of("VALIDATION", "Saisissez le code fourni par votre enseignant.", { code: "Champ obligatoire" });
     }
-    const composition = DEMO_COMPOSITIONS.find((item) => item.code.toUpperCase() === normalized);
+    const composition = COMPOSITIONS.find((item) => item.code.toUpperCase() === normalized);
     if (!composition) {
       throw ApiError.of("NOT_FOUND", "Code introuvable. Vérifiez le code fourni par votre professeur.");
     }
@@ -59,7 +54,7 @@ class CompositionService implements CompositionServiceContract {
   }
 
   async submit(input: CompositionAttemptInput): Promise<CompositionCopy> {
-    await demoDelay(650);
+    await localDelay(650);
     const composition = await this.getById(input.compositionId);
     const session = await authService.getSession();
 
@@ -117,26 +112,26 @@ class CompositionService implements CompositionServiceContract {
       questions,
     };
 
-    const copies = demoStore.read<CompositionCopy[]>(COPIES_KEY, []);
-    demoStore.write(COPIES_KEY, [copy, ...copies].slice(0, 20));
+    const copies = localStore.read<CompositionCopy[]>(COPIES_KEY, []);
+    localStore.write(COPIES_KEY, [copy, ...copies].slice(0, 20));
     return copy;
   }
 
   async copies(compositionId?: string): Promise<CompositionCopy[]> {
-    await demoDelay(90);
-    const copies = [...demoStore.read<CompositionCopy[]>(COPIES_KEY, []), ...DEMO_COPIES];
+    await localDelay(90);
+    const copies = [...localStore.read<CompositionCopy[]>(COPIES_KEY, []), ...COPIES];
     return compositionId ? copies.filter((copy) => copy.compositionId === compositionId) : copies;
   }
 
   /** Décision de l'enseignant sur une copie locale : validée ou non validée. */
   async reviewCopy(id: string, decision: "validated" | "auto_graded"): Promise<CompositionCopy> {
-    await demoDelay(120);
-    const copies = demoStore.read<CompositionCopy[]>(COPIES_KEY, []);
+    await localDelay(120);
+    const copies = localStore.read<CompositionCopy[]>(COPIES_KEY, []);
     const index = copies.findIndex((item) => item.id === id);
     if (index < 0) throw ApiError.of("NOT_FOUND", "Copie introuvable.");
     const updated = [...copies];
     updated[index] = { ...updated[index], validation: decision };
-    demoStore.write(COPIES_KEY, updated);
+    localStore.write(COPIES_KEY, updated);
     return updated[index];
   }
 }

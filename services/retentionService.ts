@@ -15,8 +15,8 @@
 
 import type { UserProfile, WhatsAppAlertPreferences } from "@/types";
 import { siteConfig } from "@/config/site";
-import { DEMO_QUIZ_BANK } from "./mocks/fixtures/quizzes";
-import { demoStore, uid } from "./mocks/store";
+import { QUIZ_BANK } from "./data/quizzes";
+import { localStore, uid } from "./localStore";
 
 /* ── Numéro WhatsApp (Bénin) ─────────────────────────────────────────────── */
 
@@ -81,7 +81,7 @@ function sortByDate(exams: PlannedExam[]): PlannedExam[] {
 }
 
 export function listPlannedExams(userId: string): PlannedExam[] {
-  return sortByDate(demoStore.read<PlannedExam[]>(planKey(userId), []));
+  return sortByDate(localStore.read<PlannedExam[]>(planKey(userId), []));
 }
 
 export function addPlannedExam(userId: string, subjectRaw: string, dateISO: string): PlannedExam {
@@ -90,12 +90,12 @@ export function addPlannedExam(userId: string, subjectRaw: string, dateISO: stri
     throw new Error("Indique une matière et une date d'examen valide.");
   }
   const exam: PlannedExam = { id: uid("planned-exam"), subject, dateISO };
-  demoStore.write(planKey(userId), sortByDate([...listPlannedExams(userId), exam]));
+  localStore.write(planKey(userId), sortByDate([...listPlannedExams(userId), exam]));
   return exam;
 }
 
 export function removePlannedExam(userId: string, examId: string): void {
-  demoStore.write(
+  localStore.write(
     planKey(userId),
     listPlannedExams(userId).filter((exam) => exam.id !== examId),
   );
@@ -216,7 +216,7 @@ function normalizeText(value: string): string {
 }
 
 export function quizBankSubjects(): string[] {
-  return Object.keys(DEMO_QUIZ_BANK);
+  return Object.keys(QUIZ_BANK);
 }
 
 /**
@@ -244,7 +244,7 @@ export function dailyChallengeFor(
   if (candidates.length === 0) return null;
   const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
   const subject = candidates[((dayNumber % candidates.length) + candidates.length) % candidates.length];
-  const totalQuestions = DEMO_QUIZ_BANK[subject]?.length ?? 0;
+  const totalQuestions = QUIZ_BANK[subject]?.length ?? 0;
   if (totalQuestions === 0) return null;
   return {
     subject,

@@ -49,7 +49,7 @@ export const siteConfig = {
    * (connexion, à propos). Ce n'est plus un bandeau permanent.
    */
   environmentNotice:
-    "Version de préfiguration : la connexion et les données restent sur cet appareil jusqu'à l'ouverture du backend.",
+    "Authentification réelle par le backend Campusly. Certaines données d'usage restent sur cet appareil jusqu'à la migration des autres modules.",
   /** Version du frontend (phase de migration). */
   version: "3.0.0-web",
 } as const;

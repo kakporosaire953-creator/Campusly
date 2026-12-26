@@ -14,7 +14,7 @@ import { TextAreaField, TextField } from "@/components/ui/Field";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ApiError } from "@/services/api/client";
-import { formatRelativeFr } from "@/services/mocks/store";
+import { formatRelativeFr } from "@/services/localStore";
 
 /**
  * Forum d'entraide. Les sujets, réponses et « j'aime » sont stockés dans le

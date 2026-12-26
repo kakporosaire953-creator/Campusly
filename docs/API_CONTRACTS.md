@@ -1,9 +1,9 @@
 # Contrats d'API — Campusly
 
-> **Statut** : spécification cible. **Aucune route API, aucun webhook, aucune Server
-> Action métier n'est implémenté dans cette phase.** Les fonctions listées ici sont les
-> cibles des services de `services/` ; les types cités existent déjà dans
-> `types/` et constituent la référence partagée.
+> **Statut** : l'authentification est implémentée (`app/api/auth/*`, voir
+> [BACKEND_AUTH.md](BACKEND_AUTH.md)). Le reste de ce document demeure la
+> spécification cible des modules suivants (quiz, notifications, compositions,
+> paiements…). Les types de `types/` sont la référence partagée frontend/backend.
 
 ---
 

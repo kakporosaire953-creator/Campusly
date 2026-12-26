@@ -180,7 +180,7 @@ export function ClassroomList() {
       >
         <TextField label="Code d'invitation" value={joinCode} onChange={setJoinCode} placeholder="Ex : ALGO24" error={joinError} required />
         <p style={{ fontSize: "0.75rem", color: "var(--text-2)" }}>
-          Simulation : la classe n&apos;est pas réellement rejointe et aucun enseignant n&apos;est notifié.
+          Pas encore synchronisé : les classes sont créées sur cet appareil en attendant le backend des classes.
         </p>
       </Modal>
 

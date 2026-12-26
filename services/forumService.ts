@@ -1,5 +1,5 @@
 /**
- * forumService — SIMULATION frontend
+ * forumService — fonctionnement local en attendant le backend du module
  * Les sujets et réponses créés restent locaux (localStorage). Aucune
  * modération réelle n'a lieu.
  * Endpoints futurs : GET /api/forum/threads, GET /api/forum/threads/:id,
@@ -17,8 +17,8 @@ import type {
 } from "@/types";
 import { ApiError } from "./api/client";
 import { authService } from "./authService";
-import { DEMO_THREADS } from "./mocks/fixtures/forum";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { THREADS } from "./data/forum";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const THREADS_KEY = "forum-threads";
 const LIKES_KEY = "forum-likes";
@@ -38,12 +38,12 @@ async function currentAuthor(): Promise<ForumAuthor> {
 
 class ForumService implements ForumServiceContract {
   private all(): ForumThread[] {
-    const created = demoStore.read<ForumThread[]>(THREADS_KEY, []);
-    return [...created, ...DEMO_THREADS];
+    const created = localStore.read<ForumThread[]>(THREADS_KEY, []);
+    return [...created, ...THREADS];
   }
 
   async list(query: ForumQuery = {}): Promise<{ items: ForumThread[]; total: number }> {
-    await demoDelay();
+    await localDelay();
     let items = this.all();
 
     if (query.search) {
@@ -73,14 +73,14 @@ class ForumService implements ForumServiceContract {
   }
 
   async getById(id: string): Promise<ForumThread> {
-    await demoDelay(90);
+    await localDelay(90);
     const thread = this.all().find((item) => item.id === id);
     if (!thread) throw ApiError.of("NOT_FOUND", "Sujet introuvable.");
     return thread;
   }
 
   async createThread(input: CreateThreadInput): Promise<ForumThread> {
-    await demoDelay(320);
+    await localDelay(320);
     const fields: Record<string, string> = {};
     if (input.title.trim().length < 8) fields.title = "Le titre doit contenir au moins 8 caractères";
     if (input.content.trim().length < 20) fields.content = "Décrivez votre question en 20 caractères minimum";
@@ -104,12 +104,12 @@ class ForumService implements ForumServiceContract {
       replies: [],
     };
 
-    demoStore.write(THREADS_KEY, [thread, ...demoStore.read<ForumThread[]>(THREADS_KEY, [])]);
+    localStore.write(THREADS_KEY, [thread, ...localStore.read<ForumThread[]>(THREADS_KEY, [])]);
     return thread;
   }
 
   async reply(threadId: string, content: string): Promise<ForumReply> {
-    await demoDelay(220);
+    await localDelay(220);
     if (content.trim().length < 3) {
       throw ApiError.of("VALIDATION", "La réponse est trop courte.");
     }
@@ -126,16 +126,16 @@ class ForumService implements ForumServiceContract {
   }
 
   async toggleLike(threadId: string): Promise<{ liked: boolean; likes: number }> {
-    await demoDelay(60);
-    const liked = demoStore.read<string[]>(LIKES_KEY, []);
+    await localDelay(60);
+    const liked = localStore.read<string[]>(LIKES_KEY, []);
     const isLiked = liked.includes(threadId);
-    demoStore.write(LIKES_KEY, isLiked ? liked.filter((id) => id !== threadId) : [...liked, threadId]);
+    localStore.write(LIKES_KEY, isLiked ? liked.filter((id) => id !== threadId) : [...liked, threadId]);
     const thread = await this.getById(threadId);
     return { liked: !isLiked, likes: thread.likes + (isLiked ? -1 : 1) };
   }
 
   async acceptReply(threadId: string, replyId: string): Promise<ForumReply> {
-    await demoDelay(140);
+    await localDelay(140);
     const thread = await this.getById(threadId);
     const reply = thread.replies?.find((item) => item.id === replyId);
     if (!reply) throw ApiError.of("NOT_FOUND", "Réponse introuvable.");
@@ -143,12 +143,12 @@ class ForumService implements ForumServiceContract {
   }
 
   likedIds(): string[] {
-    return demoStore.read<string[]>(LIKES_KEY, []);
+    return localStore.read<string[]>(LIKES_KEY, []);
   }
 
   /** Les réponses locales sont stockées dans un sujet « miroir ». */
   private persistReply(threadId: string, reply: ForumReply): void {
-    const created = demoStore.read<ForumThread[]>(THREADS_KEY, []);
+    const created = localStore.read<ForumThread[]>(THREADS_KEY, []);
     const index = created.findIndex((thread) => thread.id === threadId);
     if (index >= 0) {
       const updated = [...created];
@@ -158,16 +158,16 @@ class ForumService implements ForumServiceContract {
         replies: [...(thread.replies ?? []), reply],
         repliesCount: thread.repliesCount + 1,
       };
-      demoStore.write(THREADS_KEY, updated);
+      localStore.write(THREADS_KEY, updated);
       return;
     }
     // Sujet existant : on conserve les réponses locales séparément.
-    const overrides = demoStore.read<Record<string, ForumReply[]>>("forum-replies", {});
-    demoStore.write("forum-replies", { ...overrides, [threadId]: [reply, ...(overrides[threadId] ?? [])] });
+    const overrides = localStore.read<Record<string, ForumReply[]>>("forum-replies", {});
+    localStore.write("forum-replies", { ...overrides, [threadId]: [reply, ...(overrides[threadId] ?? [])] });
   }
 
   localReplies(threadId: string): ForumReply[] {
-    return demoStore.read<Record<string, ForumReply[]>>("forum-replies", {})[threadId] ?? [];
+    return localStore.read<Record<string, ForumReply[]>>("forum-replies", {})[threadId] ?? [];
   }
 }
 

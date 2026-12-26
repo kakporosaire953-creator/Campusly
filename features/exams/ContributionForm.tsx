@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { ExamContributionInput, ExamType, FacultyCode, LicenceLevel, Semester } from "@/types";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { examService } from "@/services/examService";
-import { catalogueSubjects } from "@/services/mocks/fixtures/catalogue";
+import { catalogueSubjects } from "@/services/data/catalogue";
 import { ApiError } from "@/services/api/client";
 import { Button } from "@/components/ui/Button";
 
@@ -53,7 +53,7 @@ export function ContributionForm() {
 
   /**
    * Suggestions de matière issues du catalogue académique
-   * (`services/mocks/fixtures/catalogue.ts`) pour le triplet
+   * (`services/data/catalogue.ts`) pour le triplet
    * faculté / département / niveau / semestre courant. La liste est un
    * simple appui de saisie (datalist) : la matière reste libre, et les
    * facultés sans maquette collectée n'affichent aucune suggestion.

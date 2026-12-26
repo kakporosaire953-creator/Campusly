@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatRelativeFr } from "@/services/mocks/store";
+import { formatRelativeFr } from "@/services/localStore";
 import type { NotificationType } from "@/types";
 
 const TYPE_META: Record<NotificationType, { icon: string; tone: "brand" | "accent" | "success" | "neutral" | "danger"; label: string }> = {

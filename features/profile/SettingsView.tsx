@@ -6,7 +6,7 @@ import { notificationService } from "@/services/notificationService";
 import { useSession } from "@/features/auth/SessionProvider";
 import { authService } from "@/services/authService";
 import { ApiError } from "@/services/api/client";
-import { demoStore } from "@/services/mocks/store";
+import { localStore } from "@/services/localStore";
 import { classroomService } from "@/services/classroomService";
 import { examService } from "@/services/examService";
 import { quizService } from "@/services/quizService";
@@ -415,7 +415,7 @@ export function SettingsView() {
             size="sm"
             icon="fa-solid fa-eraser"
             onClick={() => {
-              demoStore.resetAll();
+              localStore.resetAll();
               void logout();
             }}
           >
