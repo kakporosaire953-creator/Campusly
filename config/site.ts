@@ -26,8 +26,14 @@ export const OPENING_FACULTIES: readonly FacultyCode[] = ["FLLAC"];
  * (épreuves publiées, comptes étudiants) et les chiffres affichés suivront
  * automatiquement, sans changement de la page.
  */
+/**
+ * Compteurs publics affichés sur l'accueil.
+ * `exams` = nombre d'épreuves publiées (PUBLISHED_EXAMS, archive PAESE-UAC,
+ * synchronisé par test) ; `students` restera à 0 tant que le backend ne
+ * fournit pas de valeur réelle.
+ */
 export const PLATFORM_STATS = {
-  exams: 0,
+  exams: 616,
   students: 0,
 } as const;
 

@@ -3,6 +3,7 @@ import { ACADEMIC_CATALOGUE, catalogueSubjects, facultyCatalogue } from "@/servi
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { examService } from "@/services/examService";
 import { PUBLISHED_EXAMS } from "@/services/mocks/fixtures/exams";
+import { PLATFORM_STATS } from "@/config/site";
 import type { LicenceLevel, Semester } from "@/types/exam";
 
 /**
@@ -101,10 +102,26 @@ describe("catalogue académique", () => {
   it("bibliothèque : le service applicatif sert exactement le catalogue publié", async () => {
     const { total } = await examService.list({});
     expect(total).toBe(PUBLISHED_EXAMS.length);
+    const facultyCodes = new Set(FACULTIES.map((f) => f.code));
     for (const exam of PUBLISHED_EXAMS) {
       expect(exam.title.trim()).not.toBe("");
       expect(exam.subject.trim()).not.toBe("");
       expect(exam.downloads).toBeGreaterThanOrEqual(0);
+      expect(facultyCodes.has(exam.faculty)).toBe(true);
+      // Provenance PAESE-UAC : chaque épreuve publiée pointe sur l'archive.
+      expect(exam.sourceUrl).toMatch(/^https:\/\/bu-uac\.org\/epreuves\/\d+\/link$/);
+      expect(exam.contributorName).toContain("PAESE");
+      // PAESE ne publie ni semestre ni nombre de pages : jamais devinés.
+      expect(exam.semester).toBeNull();
+      expect(exam.pages).toBeUndefined();
     }
+    // Répartition du relevé PAESE du 26/12/2026 (voir docs/CATALOGUE_UAC.md).
+    const counts = PUBLISHED_EXAMS.reduce<Record<string, number>>((acc, exam) => {
+      acc[exam.faculty] = (acc[exam.faculty] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(counts).toEqual({ FAST: 114, FASEG: 108, FASHS: 110, ENEAM: 115, INJEPS: 169 });
+    // Compteur d'accueil synchronisé avec le catalogue publié.
+    expect(PLATFORM_STATS.exams).toBe(PUBLISHED_EXAMS.length);
   });
 });

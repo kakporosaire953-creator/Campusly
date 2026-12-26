@@ -4,9 +4,9 @@
  * Le service conserve toute l'architecture d'interrogation (recherche, filtres,
  * tri, pagination, facettes, favoris locaux) afin d'être branché sur le
  * backend sans changer l'interface. Il ne sert en revanche AUCUN contenu
- * fictif : le catalogue publié (`PUBLISHED_EXAMS`, épreuves réelles
- * vérifiées uniquement) est vide tant qu'aucun document n'est publié, et
- * l'interface affiche alors un état vide explicite.
+ * fictif : le catalogue publié (`PUBLISHED_EXAMS`) ne contient que des
+ * épreuves réelles vérifiées (archive PAESE-UAC) ; sans résultat,
+ * l'interface affiche un état vide explicite.
  *
  * Endpoints futurs : GET /api/exams, GET /api/exams/:id, GET /api/exams/facets,
  * GET /api/exams/:id/download-url, GET/POST /api/favorites,
@@ -142,10 +142,25 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
       return favoritesIds().includes(examId);
     },
 
-    async requestDownload(): Promise<ExamDownloadTicket> {
-      // Aucun document n'est stocké : on ne fabrique ni URL symbolique ni
-      // téléchargement simulé. Le jour où R2 sera branché, cet appel renverra
-      // une URL signée à durée de vie courte.
+    async requestDownload(examId: string): Promise<ExamDownloadTicket> {
+      await demoDelay(120);
+      const exam = all().find((item) => item.id === examId);
+      if (!exam) {
+        throw ApiError.of("NOT_FOUND", "Ce document n'est pas disponible dans la bibliothèque.");
+      }
+      // Document hébergé par un tiers de confiance (archive PAESE-UAC) :
+      // le ticket pointe directement sur l'URL source publique.
+      if (exam.sourceUrl) {
+        return {
+          examId: exam.id,
+          url: exam.sourceUrl,
+          expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+          creditsSpent: 0,
+        };
+      }
+      // Aucun fichier stocké pour cette épreuve : on ne fabrique ni URL
+      // symbolique ni téléchargement simulé. Le jour où R2 sera branché,
+      // cet appel renverra une URL signée à durée de vie courte.
       throw ApiError.of(
         "BACKEND_UNAVAILABLE",
         "Le téléchargement des documents n'est pas encore ouvert.",
@@ -184,8 +199,7 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
 
 /**
  * Service de l'application : catalogue publié (épreuves réelles vérifiées
- * uniquement, voir PUBLISHED_EXAMS). Vide à l'ouverture — la bibliothèque
- * affiche alors son état « ouvre bientôt » plutôt que du contenu fictif.
+ * uniquement, voir PUBLISHED_EXAMS — archive PAESE-UAC).
  */
 export const examService = createExamService(PUBLISHED_EXAMS);
 

@@ -159,31 +159,57 @@ L1 de la FADESP reste à récupérer (même démarche que pour l'Anglais).
 4. **EPAC / FAST / ENEAM** : confirmer les listes de départements et
    filières auprès des écoles.
 
-## Alimenter la bibliothèque d'épreuves (PAESE-UAC)
+## Bibliothèque d'épreuves — archive PAESE-UAC (publiée)
 
 La Bibliothèque de l'UAC tient l'archive officielle des sujets d'examen :
-**PAESE-UAC** (bu-uac.org/epreuves), 1016 épreuves classées par entité,
-département, niveau et année. Contrôle effectué le 26/12/2026 (filtre
-`?entite=CODE`, valeurs de contrôle : FAST = 114 épreuves, FSA = 1) :
+**PAESE-UAC** (bu-uac.org/epreuves). Relevé complet le 26/12/2026 (filtre
+`?entite=CODE`, pagination `?page=N`, 25 épreuves/page). Le compteur annoncé
+par le site est de 1016 épreuves ; les entités identifiées par sondage
+totalisent 910 (écart non résolu côté PAESE — sans impact ici : toutes les
+facultés du référentiel Campusly ont été sondées).
 
-- **FLLAC = 0 épreuve déposée** (FLASH = 0 également) : les annales FLLAC
-  ne sont donc pas accessibles depuis l'archive officielle à ce jour.
-- PAESE ne publie pas le **semestre**, que notre schéma d'épreuve exige :
-  même pour les facultés couvertes, l'ingestion exigera de recouper avec
-  la maquette (catalogue ci-dessus) plutôt que de deviner.
+| Entité PAESE | Épreuves | Publiées sur Campusly |
+| --- | --- | --- |
+| FAST | 114 | ✅ 114 |
+| FASEG | 108 | ✅ 108 |
+| FASHS | 110 | ✅ 110 |
+| ENEAM | 115 | ✅ 115 |
+| INJEPS | 169 | ✅ 169 |
+| FSA | 1 | ❌ fichier de test (« epreuve_test_fsa ») |
+| EPAC, FSS, FADESP | 0 | — (rien à publier) |
+| FLLAC (et ancien code FLASH) | 0 | — toujours rien à publier |
+| HERCI | 130 | ❌ hors référentiel Campusly (10 facultés) |
+| CIFRED | 39 | ❌ hors référentiel |
+| CEFORP | 24 | ❌ hors référentiel |
+| Autres | 100 | ❌ entité non attribuée (aucune faculté identifiable) |
 
-Règle d'ingestion dans `PUBLISHED_EXAMS` (fixtures/exams.ts, catalogue que
-l'application sert réellement) : uniquement des épreuves réelles vérifiées,
-avec provenance et métadonnées complètes (matière du catalogue, niveau,
-semestre, année). Les fixtures `DEMO_EXAMS` restent internes aux tests.
+Les **616 épreuves** publiées vivent dans `PUBLISHED_EXAMS`
+(`services/mocks/fixtures/exams.ts`, générées depuis le relevé — ne pas
+éditer à la main). Chaque fiche pointe (`sourceUrl`) sur le fichier déposé
+dans l'archive : Campusly ne stocke aucune copie, le téléchargement ouvre
+le PDF sur bu-uac.org (lien `/epreuves/{id}/link` vérifié : le fichier
+s'ouvre bien).
 
-Prochaines étapes pour remplir la bibliothèque FLLAC :
+Métadonnées PAESE vs schéma Campusly — choix honnêtes, rien de deviné :
 
-1. Solliciter un dépôt FLLAC dans PAESE (via la BU / le décanat) ou un
-   relais étudiant (BUE-FLLAC) pour collecter les annales récentes.
-2. Récupérer les dossiers cours.uac.bj (voir inventaire ci-dessus) via un
-   navigateur humain et y relever les épreuves éventuellement jointes.
-3. Recontrôler périodiquement `bu-uac.org/epreuves?entite=FLLAC`.
+- **Semestre** : PAESE ne le publie pas → `semester: null`, affiché
+  « Non précisé » ; le filtre S1/S2 ne retient donc que les épreuves dont
+  le semestre est connu (contributions futures).
+- **Pages** : non publié → champ absent, jamais estimé.
+- **Type** : « Examen » pour tous — classement propre de l'archive
+  (« Épreuves d'examens » de PAESE).
+- **Matière** : PAESE n'a pas de champ matière ; le nom du fichier déposé
+  (nettoyé des horodatages collés type `20200604_12134373`, des suffixes
+  `_0018` et des `_` superflus) sert de titre et de matière. Département,
+  niveau, année universitaire et date de dépôt sont repris tels quels.
+- **Accès libre** : archive publique → `isPremium: false`, 0 crédit.
+- Le compteur « épreuves » de l'accueil (`PLATFORM_STATS.exams`) reflète
+  le catalogue publié (616), synchronisé par test.
+
+Prochaines étapes : solliciter un dépôt FLLAC dans PAESE (via la BU / le
+décanat) ou un relais étudiant pour collecter les annales récentes ;
+intégrer HERCI/CIFRED/CEFORP si le référentiel Campusly s'élargit ;
+recontrôler périodiquement `bu-uac.org/epreuves?entite=FLLAC`.
 
 ## Sources principales
 

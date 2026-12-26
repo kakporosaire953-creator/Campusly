@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@/components/ui/ToastProvider";
@@ -6,6 +6,17 @@ import { ExamLibrary } from "@/features/exams/ExamLibrary";
 import { QuizRunner } from "@/features/revision/QuizRunner";
 import { quizService } from "@/services/quizService";
 import { demoStore } from "@/services/mocks/store";
+
+/**
+ * La bibliothèque réelle publie les épreuves PAESE-UAC : pour continuer à
+ * éprouver les états vides de l'interface, ces tests d'intégration lient
+ * ExamLibrary à un catalogue vide explicite. Le catalogue réel est couvert
+ * par tests/services.test.ts et tests/catalogue.test.ts.
+ */
+vi.mock("@/services/examService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/examService")>();
+  return { ...actual, examService: actual.createExamService([]) };
+});
 
 /**
  * Tests d'intégration des parcours clés, sans backend.
