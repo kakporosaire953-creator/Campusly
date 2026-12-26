@@ -73,7 +73,9 @@ jobs:
           BYTES=$(du -sb public/documents/paese | cut -f1)
           echo "Poids avant compression : $BYTES octets"
           if [ "$BYTES" -gt 115000000 ]; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript
+            sudo apt-get update -qq || true
+            sudo apt-get install -y ghostscript
+            gs --version
             compress() {
               find public/documents/paese -name '*.pdf' -print0 | while IFS= read -r -d '' f; do
                 orig=$(stat -c%s "$f")
@@ -107,7 +109,7 @@ jobs:
             echo ""
             echo "- Copies téléchargées : $COUNT"
             echo "- Poids total des copies : $BYTES octets"
-            echo "- Compression Ghostscript (/ebook) appliquée si > 115 Mo avant commit"
+            echo "- Compression Ghostscript tentée si > 115 Mo avant commit (garde-fou : 170 Mo)"
             echo "- Date : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > docs/collecte-paese-releve.md
           git add public/documents/paese services/mocks/fixtures/exams.ts docs/collecte-paese-releve.md
@@ -115,7 +117,7 @@ jobs:
             echo "Rien à committer (déjà à jour)."
             exit 0
           fi
-          if [ "$BYTES" -gt 115000000 ]; then
+          if [ "$BYTES" -gt 170000000 ]; then
             echo "Toujours trop lourd : seul le relevé est commité."
             git reset -q public/documents/paese services/mocks/fixtures/exams.ts
             git commit -m "Collecte PAESE : relevé de taille (copies trop lourdes, non commitées)"
