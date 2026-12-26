@@ -1,0 +1,60 @@
+name: Collecte PAESE — copies locales
+
+# Télécharge les PDF de l'archive publique PAESE-UAC (bu-uac.org) pour que
+# Campusly serve ses propres copies (public/documents/paese/). Le sandbox
+# de développement ne peut pas joindre bu-uac.org ; les runners GitHub, si.
+#
+# Déclenchement manuel : Actions -> « Collecte PAESE — copies locales ».
+#   mode=measure : mesure le poids total (aucune écriture)
+#   mode=collect : télécharge, bascule les fixtures, committe et pousse
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "measure = tailles seulement ; collect = téléchargement + commit"
+        required: true
+        default: measure
+        type: choice
+        options:
+          - measure
+          - collect
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Récupérer la branche
+        uses: actions/checkout@v4
+        with:
+          ref: arena/6f619282-campusly
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Mesurer le poids des fichiers PAESE
+        if: inputs.mode == 'measure'
+        run: python3 scripts/collect-paese.py --check-size
+
+      - name: Télécharger les copies locales
+        if: inputs.mode == 'collect'
+        run: python3 scripts/collect-paese.py --collect
+
+      - name: Committer et pousser les copies
+        if: inputs.mode == 'collect'
+        run: |
+          git config user.name "Campusly Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add public/documents/paese services/mocks/fixtures/exams.ts
+          if git diff --cached --quiet; then
+            echo "Rien à committer (déjà à jour)."
+            exit 0
+          fi
+          git commit -m "Copies locales des épreuves PAESE-UAC (collecte automatisée)"
+          git push origin HEAD:arena/6f619282-campusly

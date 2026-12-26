@@ -24,7 +24,7 @@ describe("examService (catalogue de l'application)", () => {
     for (const exam of all.items) {
       // Chaque épreuve publiée pointe sur l'archive PAESE-UAC : rien
       // n'est servi sans provenance vérifiable.
-      expect(exam.sourceUrl).toMatch(/^https:\/\/bu-uac\.org\/epreuves\/\d+\/link$/);
+      expect(exam.sourceUrl).toMatch(/^(\/documents\/paese\/\d+\.pdf|https:\/\/bu-uac\.org\/epreuves\/\d+\/link)$/);
       expect(exam.contributorName).toContain("PAESE");
     }
     expect(await examService.history()).toEqual([]);

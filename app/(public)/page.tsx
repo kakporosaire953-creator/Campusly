@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { OPENING_FACULTIES, PLATFORM_STATS } from "@/config/site";
+import { PLATFORM_STATS } from "@/config/site";
+import { FACULTIES } from "@/types";
+import { PUBLISHED_EXAM_COUNTS } from "@/services/mocks/fixtures/exams";
 
 /**
  * Page d'accueil — version originale du site statique (premier commit du
@@ -23,10 +25,12 @@ import { OPENING_FACULTIES, PLATFORM_STATS } from "@/config/site";
  *    (--brand-1, --accent, --success) pour la cohérence du design.
  *
  * Depuis l'ouverture : les chiffres du hero sont les compteurs réels de la
- * plateforme (`PLATFORM_STATS`, à 0 sans utilisateurs réels — ils suivront
- * automatiquement lorsque le backend les alimentera), la section « démo »
- * de l'originale est retirée, et l'ouverture se fait en premier lieu pour
- * la FLLAC (`OPENING_FACULTIES` dans `config/site.ts`).
+ * plateforme (`PLATFORM_STATS` : épreuves publiées de l'archive PAESE-UAC,
+ * étudiants à 0 sans utilisateurs réels — le backend les alimentera), la
+ * section « démo » de l'originale est retirée, l'ouverture se fait en
+ * premier lieu pour la FLLAC (`OPENING_FACULTIES` dans `config/site.ts`),
+ * et le nombre d'épreuves de chaque faculté est affiché plus bas
+ * (`PUBLISHED_EXAM_COUNTS`, dérivé du catalogue publié).
  */
 export const metadata: Metadata = {
   title: { absolute: "Campusly — Plateforme Académique UAC" },
@@ -268,7 +272,7 @@ export default function HomePage() {
                 <div className="stat-label">Épreuves</div>
               </div>
               <div className="stat-item">
-                <div className="stat-number">{OPENING_FACULTIES.length}</div>
+                <div className="stat-number">{FACULTIES.length}</div>
                 <div className="stat-label">Facultés</div>
               </div>
               <div className="stat-item">
@@ -323,6 +327,52 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ─────────── ÉPREUVES PAR FACULTÉ (compteurs réels) ─────────── */}
+      <section className="section" id="epreuves-par-faculte" style={{ paddingTop: 0 }}>
+        <div className="section-center">
+          <span className="section-tag">Bibliothèque</span>
+          <h2 className="section-title">
+            Les épreuves, <span>faculté par faculté</span>
+          </h2>
+          <p className="section-desc">
+            Nombre d&apos;épreuves publiées pour chacune des facultés et instituts de l&apos;UAC,
+            d&apos;après l&apos;archive officielle PAESE-UAC. La FLLAC rejoindra la bibliothèque dès le
+            dépôt de ses annales.
+          </p>
+        </div>
+        <div className="grid-4" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 5%" }}>
+          {FACULTIES.map((faculty) => {
+            const count = PUBLISHED_EXAM_COUNTS[faculty.code];
+            const tile = (
+              <>
+                <div className="feature-icon blue" style={{ marginBottom: 12 }}>
+                  <span style={{ fontWeight: 800, fontSize: "0.72rem" }}>{faculty.code}</span>
+                </div>
+                <div style={{ fontSize: "1.6rem", fontWeight: 900, color: "var(--text-1)", lineHeight: 1.1 }}>
+                  {count}
+                </div>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-2)", margin: "2px 0 6px" }}>
+                  épreuves publiées
+                </div>
+                <h3 style={{ fontSize: "0.86rem", fontWeight: 800, color: "var(--text-1)", margin: 0, lineHeight: 1.35 }}>
+                  {faculty.label}
+                </h3>
+              </>
+            );
+            const style = { display: "flex", flexDirection: "column" as const, textDecoration: "none" };
+            return count > 0 ? (
+              <Link key={faculty.code} href={`/dashboard/epreuves?faculte=${faculty.code}`} className="card" style={style}>
+                {tile}
+              </Link>
+            ) : (
+              <div key={faculty.code} className="card" style={style}>
+                {tile}
+              </div>
+            );
+          })}
         </div>
       </section>
 

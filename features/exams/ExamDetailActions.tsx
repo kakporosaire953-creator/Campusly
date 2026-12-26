@@ -60,8 +60,9 @@ export function ExamDetailActions({ exam }: { exam: Exam }) {
       </div>
       {exam.sourceUrl ? (
         <p id="document-status" className="exam-document-status">
-          Document hébergé par la Bibliothèque de l&apos;UAC (archive officielle PAESE-UAC) : le
-          téléchargement s&apos;ouvre sur le site de la bibliothèque.
+          {exam.sourceUrl.startsWith("/")
+            ? "Copie hébergée par Campusly — source : archive PAESE-UAC de la Bibliothèque de l'UAC."
+            : "Document hébergé par la Bibliothèque de l'UAC (archive officielle PAESE-UAC) : le téléchargement s'ouvre sur le site de la bibliothèque."}
         </p>
       ) : (
         <p id="document-status" className="exam-document-status">

@@ -6,7 +6,8 @@
  * PUBLISHED_EXAMS (plus bas) : catalogue réel servi par l'application —
  * épreuves de l'archive PAESE-UAC, voir le bloc dédié.
  */
-import type { Exam, ExamHistoryEntry } from "@/types";
+import type { Exam, ExamHistoryEntry, FacultyCode } from "@/types";
+import { FACULTIES } from "@/types";
 
 const row = (
   id: string,
@@ -733,6 +734,20 @@ export const PUBLISHED_EXAMS: Exam[] = [
   pub(786, "Examen terminal", "INJEPS", "Sciences et Techniques des Activités Physiques et du Sport (STAPS)", "L3", "2019-2020", "2026-07-14T08:00:00.000Z"),
   pub(785, "Didactique", "INJEPS", "Sciences et Techniques des Activités Physiques et du Sport (STAPS)", "L3", "2019-2020", "2026-07-14T08:00:00.000Z"),
 ];
+
+/**
+ * Nombre d'épreuves publiées par faculté — toutes les facultés du
+ * référentiel, y compris celles sans épreuve (0). Source des compteurs
+ * affichés sur la page d'accueil ; dérivé de PUBLISHED_EXAMS, donc
+ * toujours synchronisé avec le catalogue servi.
+ */
+export const PUBLISHED_EXAM_COUNTS: Record<FacultyCode, number> = (() => {
+  const counts = Object.fromEntries(
+    FACULTIES.map((faculty) => [faculty.code, 0]),
+  ) as Record<FacultyCode, number>;
+  for (const exam of PUBLISHED_EXAMS) counts[exam.faculty] += 1;
+  return counts;
+})();
 
 export const DEMO_EXAM_HISTORY: ExamHistoryEntry[] = [
   {

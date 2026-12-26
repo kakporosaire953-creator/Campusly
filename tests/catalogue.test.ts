@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ACADEMIC_CATALOGUE, catalogueSubjects, facultyCatalogue } from "@/services/mocks/fixtures/catalogue";
+import fs from "node:fs";
+import path from "node:path";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { examService } from "@/services/examService";
-import { PUBLISHED_EXAMS } from "@/services/mocks/fixtures/exams";
+import { PUBLISHED_EXAMS, PUBLISHED_EXAM_COUNTS } from "@/services/mocks/fixtures/exams";
 import { PLATFORM_STATS } from "@/config/site";
 import type { LicenceLevel, Semester } from "@/types/exam";
 
@@ -109,18 +111,25 @@ describe("catalogue académique", () => {
       expect(exam.downloads).toBeGreaterThanOrEqual(0);
       expect(facultyCodes.has(exam.faculty)).toBe(true);
       // Provenance PAESE-UAC : chaque épreuve publiée pointe sur l'archive.
-      expect(exam.sourceUrl).toMatch(/^https:\/\/bu-uac\.org\/epreuves\/\d+\/link$/);
+      const sourceUrl = exam.sourceUrl;
+      expect(sourceUrl).toMatch(
+        /^(\/documents\/paese\/\d+\.pdf|https:\/\/bu-uac\.org\/epreuves\/\d+\/link)$/,
+      );
+      if (sourceUrl?.startsWith("/documents/")) {
+        // Copie locale annoncée : le fichier doit exister dans public/.
+        expect(fs.existsSync(path.join(process.cwd(), "public", sourceUrl))).toBe(true);
+      }
       expect(exam.contributorName).toContain("PAESE");
       // PAESE ne publie ni semestre ni nombre de pages : jamais devinés.
       expect(exam.semester).toBeNull();
       expect(exam.pages).toBeUndefined();
     }
-    // Répartition du relevé PAESE du 26/12/2026 (voir docs/CATALOGUE_UAC.md).
-    const counts = PUBLISHED_EXAMS.reduce<Record<string, number>>((acc, exam) => {
-      acc[exam.faculty] = (acc[exam.faculty] ?? 0) + 1;
-      return acc;
-    }, {});
-    expect(counts).toEqual({ FAST: 114, FASEG: 108, FASHS: 110, ENEAM: 115, INJEPS: 169 });
+    // Répartition du relevé PAESE du 26/12/2026 (voir docs/CATALOGUE_UAC.md) :
+    // toutes les facultés du référentiel, y compris celles sans épreuve.
+    expect(PUBLISHED_EXAM_COUNTS).toEqual({
+      FAST: 114, FASEG: 108, FADESP: 0, EPAC: 0, FSS: 0, FSA: 0,
+      ENEAM: 115, FLLAC: 0, FASHS: 110, INJEPS: 169,
+    });
     // Compteur d'accueil synchronisé avec le catalogue publié.
     expect(PLATFORM_STATS.exams).toBe(PUBLISHED_EXAMS.length);
   });

@@ -185,10 +185,17 @@ facultés du référentiel Campusly ont été sondées).
 
 Les **616 épreuves** publiées vivent dans `PUBLISHED_EXAMS`
 (`services/mocks/fixtures/exams.ts`, générées depuis le relevé — ne pas
-éditer à la main). Chaque fiche pointe (`sourceUrl`) sur le fichier déposé
-dans l'archive : Campusly ne stocke aucune copie, le téléchargement ouvre
-le PDF sur bu-uac.org (lien `/epreuves/{id}/link` vérifié : le fichier
-s'ouvre bien).
+éditer à la main). **Copies locales** : les PDF sont rapatriés dans
+`public/documents/paese/<id>.pdf` par `scripts/collect-paese.py` (il
+télécharge depuis bu-uac.org puis bascule `sourceUrl` vers les copies
+locales, uniquement si la collecte est complète) ; en CI, le workflow
+« Collecte PAESE — copies locales » exécute la même collecte (le sandbox
+de développement ne peut pas joindre bu-uac.org). Tant que les copies ne
+sont pas collectées, `sourceUrl` pointe directement sur l'archive
+(`https://bu-uac.org/epreuves/<id>/link`, vérifié : le fichier s'ouvre
+bien). Dans les deux cas, la provenance PAESE-UAC est conservée
+(`contributorName`). Les compteurs par faculté de l'accueil sont dérivés
+de `PUBLISHED_EXAM_COUNTS` (même source).
 
 Métadonnées PAESE vs schéma Campusly — choix honnêtes, rien de deviné :
 
