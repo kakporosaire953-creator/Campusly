@@ -67,21 +67,45 @@ jobs:
         if: steps.decide.outputs.mode == 'collect'
         run: python3 scripts/collect-paese.py --collect
 
-      - name: Committer et pousser les copies
+      - name: Compresser les copies si elles sont trop lourdes
+        if: steps.decide.outputs.mode == 'collect'
+        run: |
+          BYTES=$(du -sb public/documents/paese | cut -f1)
+          echo "Poids avant compression : $BYTES octets"
+          if [ "$BYTES" -gt 115000000 ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript
+            find public/documents/paese -name '*.pdf' -print0 | while IFS= read -r -d '' f; do
+              gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.5 -dPDFSETTINGS=/ebook -dNOPAUSE -dQUIET -dBATCH -sOutputFile="$f.tmp" "$f" >/dev/null 2>&1 || true
+              if [ -s "$f.tmp" ]; then mv "$f.tmp" "$f"; else rm -f "$f.tmp"; fi
+            done
+            echo "Poids après compression : $(du -sb public/documents/paese | cut -f1) octets"
+          fi
+
+      - name: Committer et pousser les copies (et le relevé)
         if: steps.decide.outputs.mode == 'collect'
         run: |
           git config user.name "Campusly Bot"
           git config user.email "bot@users.noreply.github.com"
-          git add public/documents/paese services/mocks/fixtures/exams.ts
+          BYTES=$(du -sb public/documents/paese 2>/dev/null | cut -f1); BYTES=${BYTES:-0}
+          COUNT=$(find public/documents/paese -name '*.pdf' 2>/dev/null | wc -l)
+          {
+            echo "# Collecte PAESE — dernier relevé"
+            echo ""
+            echo "- Copies téléchargées : $COUNT"
+            echo "- Poids total des copies : $BYTES octets"
+            echo "- Compression Ghostscript (/ebook) appliquée si > 115 Mo avant commit"
+            echo "- Date : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > docs/collecte-paese-releve.md
+          git add public/documents/paese services/mocks/fixtures/exams.ts docs/collecte-paese-releve.md
           if git diff --cached --quiet; then
             echo "Rien à committer (déjà à jour)."
             exit 0
           fi
-          BYTES=$(du -sb public/documents/paese | cut -f1)
-          echo "Poids des copies : $BYTES octets"
           if [ "$BYTES" -gt 115000000 ]; then
-            echo "Trop lourd (>115 Mo) : commit annulé, voir le résumé du job."
-            exit 0
+            echo "Toujours trop lourd : seul le relevé est commité."
+            git reset -q public/documents/paese services/mocks/fixtures/exams.ts
+            git commit -m "Collecte PAESE : relevé de taille (copies trop lourdes, non commitées)"
+          else
+            git commit -m "Copies locales des épreuves PAESE-UAC (collecte automatisée)"
           fi
-          git commit -m "Copies locales des épreuves PAESE-UAC (collecte automatisée)"
           git push origin HEAD:arena/6f619282-campusly
