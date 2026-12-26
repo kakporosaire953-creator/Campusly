@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ACADEMIC_CATALOGUE, catalogueSubjects, facultyCatalogue } from "@/services/mocks/fixtures/catalogue";
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
+import { examService } from "@/services/examService";
+import { PUBLISHED_EXAMS } from "@/services/mocks/fixtures/exams";
 import type { LicenceLevel, Semester } from "@/types/exam";
 
 /**
@@ -94,5 +96,15 @@ describe("catalogue académique", () => {
     expect(catalogueSubjects("FLLAC", "Études Germaniques")).toEqual([]);
     expect(catalogueSubjects("FAST")).toEqual([]);
     expect(facultyCatalogue("FLLAC")?.departments.map((d) => d.name)).toContain("Anglais");
+  });
+
+  it("bibliothèque : le service applicatif sert exactement le catalogue publié", async () => {
+    const { total } = await examService.list({});
+    expect(total).toBe(PUBLISHED_EXAMS.length);
+    for (const exam of PUBLISHED_EXAMS) {
+      expect(exam.title.trim()).not.toBe("");
+      expect(exam.subject.trim()).not.toBe("");
+      expect(exam.downloads).toBeGreaterThanOrEqual(0);
+    }
   });
 });

@@ -159,6 +159,32 @@ L1 de la FADESP reste à récupérer (même démarche que pour l'Anglais).
 4. **EPAC / FAST / ENEAM** : confirmer les listes de départements et
    filières auprès des écoles.
 
+## Alimenter la bibliothèque d'épreuves (PAESE-UAC)
+
+La Bibliothèque de l'UAC tient l'archive officielle des sujets d'examen :
+**PAESE-UAC** (bu-uac.org/epreuves), 1016 épreuves classées par entité,
+département, niveau et année. Contrôle effectué le 26/12/2026 (filtre
+`?entite=CODE`, valeurs de contrôle : FAST = 114 épreuves, FSA = 1) :
+
+- **FLLAC = 0 épreuve déposée** (FLASH = 0 également) : les annales FLLAC
+  ne sont donc pas accessibles depuis l'archive officielle à ce jour.
+- PAESE ne publie pas le **semestre**, que notre schéma d'épreuve exige :
+  même pour les facultés couvertes, l'ingestion exigera de recouper avec
+  la maquette (catalogue ci-dessus) plutôt que de deviner.
+
+Règle d'ingestion dans `PUBLISHED_EXAMS` (fixtures/exams.ts, catalogue que
+l'application sert réellement) : uniquement des épreuves réelles vérifiées,
+avec provenance et métadonnées complètes (matière du catalogue, niveau,
+semestre, année). Les fixtures `DEMO_EXAMS` restent internes aux tests.
+
+Prochaines étapes pour remplir la bibliothèque FLLAC :
+
+1. Solliciter un dépôt FLLAC dans PAESE (via la BU / le décanat) ou un
+   relais étudiant (BUE-FLLAC) pour collecter les annales récentes.
+2. Récupérer les dossiers cours.uac.bj (voir inventaire ci-dessus) via un
+   navigateur humain et y relever les épreuves éventuellement jointes.
+3. Recontrôler périodiquement `bu-uac.org/epreuves?entite=FLLAC`.
+
 ## Sources principales
 
 - UAC — page « Entités » (départements FADESP, FASHS, FLLAC, FSS ;

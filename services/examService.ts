@@ -4,8 +4,9 @@
  * Le service conserve toute l'architecture d'interrogation (recherche, filtres,
  * tri, pagination, facettes, favoris locaux) afin d'être branché sur le
  * backend sans changer l'interface. Il ne sert en revanche AUCUN contenu
- * fictif : le catalogue de l'application est vide tant qu'aucun document réel
- * n'est publié, et l'interface affiche alors un état vide explicite.
+ * fictif : le catalogue publié (`PUBLISHED_EXAMS`, épreuves réelles
+ * vérifiées uniquement) est vide tant qu'aucun document n'est publié, et
+ * l'interface affiche alors un état vide explicite.
  *
  * Endpoints futurs : GET /api/exams, GET /api/exams/:id, GET /api/exams/facets,
  * GET /api/exams/:id/download-url, GET/POST /api/favorites,
@@ -28,6 +29,7 @@ import type {
 import { DEPARTMENTS_BY_FACULTY, FACULTIES } from "@/types";
 import { ApiError } from "./api/client";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { PUBLISHED_EXAMS } from "./mocks/fixtures/exams";
 
 const FAVORITES_KEY = "exam-favorites";
 
@@ -55,7 +57,7 @@ function unique<T>(values: T[]): T[] {
 
 /**
  * Fabrique un service adossé à un catalogue donné.
- * L'application utilise un catalogue vide ; les tests peuvent injecter des
+ * L'application utilise le catalogue publié ; les tests peuvent injecter des
  * documents pour vérifier le moteur de recherche et de filtrage.
  */
 export function createExamService(catalog: readonly Exam[] = []): ExamServiceContract {
@@ -180,7 +182,11 @@ export function createExamService(catalog: readonly Exam[] = []): ExamServiceCon
   };
 }
 
-/** Aucun document réel n'est publié pour l'instant : catalogue vide. */
-export const examService = createExamService([]);
+/**
+ * Service de l'application : catalogue publié (épreuves réelles vérifiées
+ * uniquement, voir PUBLISHED_EXAMS). Vide à l'ouverture — la bibliothèque
+ * affiche alors son état « ouvre bientôt » plutôt que du contenu fictif.
+ */
+export const examService = createExamService(PUBLISHED_EXAMS);
 
 export { currentAcademicYear, SEMESTERS };

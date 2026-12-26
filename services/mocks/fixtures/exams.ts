@@ -64,6 +64,25 @@ export const DEMO_EXAMS: Exam[] = [
   row("epr-019", "Version anglaise — Sujet d'entraînement", "Version", "FLLAC", "Anglais", "L2", "S2", "2024-2025", "Examen", false, 4, 0, "Département d'Anglais FLLAC", ["version", "traduction"]),
 ];
 
+/**
+ * Catalogue PUBLIÉ de la bibliothèque — celui que l'application sert.
+ * ---------------------------------------------------------------------------
+ * À ne remplir qu'avec des épreuves RÉELLES et vérifiées, chacune avec sa
+ * provenance dans le commentaire d'entrée. Les fixtures DEMO_EXAMS
+ * ci-dessus restent réservées aux tests : jamais présentées aux visiteurs
+ * comme des annales réelles.
+ *
+ * État au 26/12/2026 : vide, et c'est vérifié. L'archive officielle des
+ * sujets d'examen de l'UAC (PAESE-UAC, Bibliothèque de l'UAC —
+ * bu-uac.org/epreuves, 1016 épreuves) ne contient aucune épreuve FLLAC
+ * déposée : filtre ?entite=CODE contrôlé (FAST = 114, FSA = 1,
+ * FLLAC = 0, FLASH = 0). PAESE ne publie pas non plus le semestre, que
+ * notre schéma exige : ne jamais le deviner. Sources à venir : futurs
+ * dépôts PAESE, dossiers cours.uac.bj via relais, contributions
+ * étudiantes validées. Voir docs/CATALOGUE_UAC.md.
+ */
+export const PUBLISHED_EXAMS: Exam[] = [];
+
 export const DEMO_EXAM_HISTORY: ExamHistoryEntry[] = [
   {
     id: "hist-1",
