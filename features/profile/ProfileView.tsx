@@ -102,6 +102,8 @@ export function ProfileView() {
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 <Badge tone="neutral">{user.faculty}</Badge>
                 {user.department ? <Badge tone="neutral">{user.department}</Badge> : null}
+                {user.filiere ? <Badge tone="neutral">{user.filiere}</Badge> : null}
+                {user.studyLevel ? <Badge tone="neutral">{user.studyLevel}</Badge> : null}
                 {user.matricule ? <Badge tone="neutral">#{user.matricule}</Badge> : null}
                 {user.teacherStatus === "verified" ? (
                   <Badge tone="success" icon="fa-solid fa-circle-check">

@@ -149,6 +149,21 @@
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+
+    .app-sidebar > nav::-webkit-scrollbar-track {
+      background: transparent;
     }
 
     .app-sidebar .sidebar-header,

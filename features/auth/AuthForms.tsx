@@ -8,7 +8,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ApiError } from "@/services/api/client";
 import { Logo } from "@/components/shared/CampuslyLogo";
-import { OPENING_FACULTIES, roleLabelKeys } from "@/config/site";
+import { roleLabelKeys } from "@/config/site";
 import { PreferencesPanel } from "@/components/shared/PreferencesPanel";
 import { useT } from "@/lib/i18n/provider";
 
@@ -549,7 +549,7 @@ export function AuthForms() {
                             value={form.faculty}
                             onChange={(event) => set("faculty", event.target.value as FacultyCode)}
                           >
-                            {FACULTIES.filter((faculty) => OPENING_FACULTIES.includes(faculty.code)).map((faculty) => (
+                            {FACULTIES.map((faculty) => (
                               <option key={faculty.code} value={faculty.code}>
                                 {faculty.label}
                               </option>
@@ -630,7 +630,7 @@ export function AuthForms() {
                           value={form.faculty}
                           onChange={(event) => set("faculty", event.target.value as FacultyCode)}
                         >
-                          {FACULTIES.filter((faculty) => OPENING_FACULTIES.includes(faculty.code)).map((faculty) => (
+                          {FACULTIES.map((faculty) => (
                             <option key={faculty.code} value={faculty.code}>
                               {faculty.label}
                             </option>

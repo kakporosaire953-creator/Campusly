@@ -103,7 +103,7 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
           <div className="user-info-row">
             <Avatar name={fullName} />
             <div className="user-text-info">
-              <div className="user-name-label">{fullName}</div>
+              <div className="user-name-label" title={fullName}>{fullName}</div>
               <div className={`role-badge ${role ?? "learner"}`}>
                 <i
                   className={
@@ -127,7 +127,7 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
               const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
               return (
                 <li key={item.href}>
-                  <Link href={item.href} className={`side-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+                  <Link href={item.href} title={t(item.labelKey)} className={`side-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
                     <i className={item.icon} aria-hidden="true" style={item.icon.includes("bolt") ? { color: "var(--accent)" } : undefined} />
                     <span>{t(item.labelKey)}</span>
                   </Link>
@@ -141,7 +141,7 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <li key={item.href}>
-                  <Link href={item.href} className={`side-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+                  <Link href={item.href} title={t(item.labelKey)} className={`side-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
                     <i className={item.icon} aria-hidden="true" />
                     <span>{t(item.labelKey)}</span>
                   </Link>
@@ -151,7 +151,7 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
           </ul>
           <ul className="sidebar-menu" style={{ flex: "0 0 auto", paddingTop: 0 }}>
             <li style={{ borderTop: "1px solid var(--border)", paddingTop: 10, listStyle: "none" }}>
-              <Link href="/" className="side-link">
+              <Link href="/" title={t("app.navHome")} className="side-link">
                 <i className="fa-solid fa-house" aria-hidden="true" />
                 <span>{t("app.navHome")}</span>
               </Link>
