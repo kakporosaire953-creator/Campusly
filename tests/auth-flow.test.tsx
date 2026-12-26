@@ -3,13 +3,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
- * Accès aux pages de l'espace connecté.
+ * Comptes locaux et accès aux pages de l'espace connecté.
  *
- * Ces tests couvrent une régression constatée en production : après une
- * déconnexion explicite, `getSession()` renvoyait `null` définitivement et
- * toutes les pages de l'espace renvoyaient vers /auth. Le bouton
- * « Explorer sans compte » pointait lui-même vers /dashboard, donc rebondissait
- * aussitôt vers /auth : le visiteur restait bloqué sur la page de connexion.
+ * Il n'existe aucun compte pré-créé : sans inscription préalable sur
+ * l'appareil, `getSession()` renvoie `null` et les pages de l'espace
+ * renvoient vers /auth (en conservant la page demandée dans `?next`).
+ * La connexion vérifie l'identifiant et le mot de passe choisis à
+ * l'inscription ; les anciens identifiants de démonstration sont refusés.
  */
 
 const replace = vi.fn();
@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams,
 }));
 
-const { authService, startDemoSession } = await import("@/services/authService");
+const { authService } = await import("@/services/authService");
 const { SessionProvider } = await import("@/features/auth/SessionProvider");
 const { AppShell } = await import("@/components/layout/AppShell");
 const { AuthForms } = await import("@/features/auth/AuthForms");
@@ -30,6 +30,17 @@ const { ToastProvider } = await import("@/components/ui/ToastProvider");
 const { ThemeProvider } = await import("@/components/shared/theme/ThemeProvider");
 const { I18nProvider } = await import("@/lib/i18n/provider");
 const { getMessages } = await import("@/lib/i18n/dictionaries");
+
+const LEARNER = {
+  prenom: "Awa",
+  nom: "Diop",
+  email: "awa.diop@uac.bj",
+  password: "mot-de-passe",
+  role: "learner" as const,
+  matricule: "12345678",
+  faculty: "FLLAC" as const,
+  department: "Anglais",
+};
 
 function renderShell() {
   return render(
@@ -59,7 +70,7 @@ function renderAuth() {
   );
 }
 
-describe("session de démonstration", () => {
+describe("comptes locaux (aucun compte démo)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     replace.mockClear();
@@ -76,36 +87,75 @@ describe("session de démonstration", () => {
     );
   });
 
-  it("permet de reprendre une session après une déconnexion explicite", async () => {
+  it("aucune session automatique sans compte inscrit", async () => {
+    expect(await authService.getSession()).toBeNull();
+    expect(await authService.getSession()).toBeNull();
+  });
+
+  it("l'inscription crée un compte, puis la connexion le retrouve", async () => {
+    const registered = await authService.register({ ...LEARNER });
+    expect(registered.user.id.startsWith("user-")).toBe(true);
+    expect(registered.user.email).toBe(LEARNER.email);
+    expect(registered.user.role).toBe("learner");
+
     await authService.logout();
     expect(await authService.getSession()).toBeNull();
 
-    const session = await startDemoSession();
-    expect(session.user.role).toBe("learner");
-    expect((await authService.getSession())?.user.id).toBe(session.user.id);
-  });
+    // Mauvais mot de passe : refusé.
+    await expect(
+      authService.login({ identifier: LEARNER.email, password: "mauvais-mot-de-passe" }),
+    ).rejects.toThrow();
 
-  it("« Explorer sans compte » rouvre la démonstration au lieu de rebondir sur /auth", async () => {
+    // Par e-mail puis par matricule : même compte.
+    const byEmail = await authService.login({ identifier: LEARNER.email, password: LEARNER.password });
+    expect(byEmail.user.id).toBe(registered.user.id);
+
     await authService.logout();
-    searchParams = new URLSearchParams("next=%2Fdashboard%2Fepreuves");
-    renderAuth();
-
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /explorer sans compte/i }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/epreuves"));
-    expect(await authService.getSession()).not.toBeNull();
+    const byMatricule = await authService.login({ identifier: LEARNER.matricule, password: LEARNER.password });
+    expect(byMatricule.user.id).toBe(registered.user.id);
   });
 
-  it("ignore une redirection externe fournie dans ?next", async () => {
+  it("les anciens identifiants de démonstration sont refusés", async () => {
+    await expect(authService.login({ identifier: "23180001", password: "nimporte" })).rejects.toThrow();
+    await expect(authService.login({ identifier: "prof.agboton", password: "nimporte" })).rejects.toThrow();
+    await expect(authService.login({ identifier: "admin.sossou", password: "nimporte" })).rejects.toThrow();
+    expect(await authService.getSession()).toBeNull();
+  });
+
+  it("une ancienne session de démonstration stockée est purgée", async () => {
+    window.localStorage.setItem(
+      "campusly.web.demo.v1.session",
+      JSON.stringify({
+        user: { id: "demo-user-learner" },
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      }),
+    );
+
+    expect(await authService.getSession()).toBeNull();
+    expect(window.localStorage.getItem("campusly.web.demo.v1.session")).toBeNull();
+  });
+
+  it("la connexion par le formulaire ignore une redirection externe (?next)", async () => {
+    await authService.register({ ...LEARNER });
     await authService.logout();
     searchParams = new URLSearchParams("next=https%3A%2F%2Fevil.example");
-    renderAuth();
+    const { container } = renderAuth();
 
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /explorer sans compte/i }));
+    await user.type(container.querySelector("#loginIdentifier")!, LEARNER.email);
+    await user.type(container.querySelector("#loginPassword")!, LEARNER.password);
+    await user.click(await screen.findByRole("button", { name: /^se connecter$/i }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"), { timeout: 3000 });
+    expect(push.mock.calls.flat().join(" ")).not.toContain("evil.example");
+  });
+
+  it("aucun bouton « explorer sans compte » ni mention de comptes démo", async () => {
+    renderAuth();
+
+    expect(await screen.findByRole("button", { name: /^se connecter$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /explorer sans compte/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/prof\.agboton|admin\.sossou/)).not.toBeInTheDocument();
   });
 
   it("n'affiche plus de bandeau de démonstration ni de badge fictif", () => {

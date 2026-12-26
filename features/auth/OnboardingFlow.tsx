@@ -255,7 +255,7 @@ export function OnboardingFlow() {
       </div>
 
       <p style={{ textAlign: "center", marginTop: 18, fontSize: "0.76rem", color: "var(--text-2)" }}>
-        Données de démonstration — aucune préférence n&apos;est envoyée à un serveur.
+        Enregistrées sur cet appareil — aucune préférence n&apos;est envoyée à un serveur.
       </p>
     </div>
   );

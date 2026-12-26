@@ -8,7 +8,6 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { Button } from "@/components/ui/Button";
 import { CreditsPill } from "@/components/navigation/CreditsPill";
 import { NotificationBell } from "@/components/navigation/NotificationBell";
-import { RoleSwitcher } from "@/components/navigation/RoleSwitcher";
 import { Logo } from "@/components/shared/CampuslyLogo";
 import { Avatar } from "@/components/ui/PageHeader";
 import { PreferencesPanel } from "@/components/shared/PreferencesPanel";
@@ -121,7 +120,6 @@ export function AppShell({ children, breadcrumb }: { children: ReactNode; breadc
               </div>
             </div>
           </div>
-          <RoleSwitcher />
         </div>
 
         <nav aria-label={t("app.mainMenuLabel")}>

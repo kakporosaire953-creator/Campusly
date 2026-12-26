@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { NotificationPreferences } from "@/types";
 import { notificationService } from "@/services/notificationService";
-import { authService } from "@/services/authService";
+import { useSession } from "@/features/auth/SessionProvider";
 import { classroomService } from "@/services/classroomService";
 import { examService } from "@/services/examService";
 import { quizService } from "@/services/quizService";
@@ -26,6 +26,7 @@ const PREFERENCE_LABELS: Array<{ key: keyof NotificationPreferences; label: stri
 export function SettingsView() {
   const preferences = useAsync(() => notificationService.preferences(), []);
   const { toast } = useToast();
+  const { logout } = useSession();
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
   const toggle = async (key: keyof NotificationPreferences) => {
@@ -132,13 +133,12 @@ export function SettingsView() {
           <Button
             variant="outline"
             size="sm"
-            icon="fa-solid fa-rotate-left"
+            icon="fa-solid fa-right-from-bracket"
             onClick={() => {
-              authService.resetDemo();
-              toast("Espace local réinitialisé.", "info");
+              void logout();
             }}
           >
-            Réinitialiser la session
+            Fermer la session
           </Button>
           <Button
             variant="ghost"

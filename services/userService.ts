@@ -22,15 +22,10 @@ import { compositionService } from "./compositionService";
 import { examService } from "./examService";
 import { quizService } from "./quizService";
 import { demoDelay } from "./mocks/store";
-import {
-  DEMO_STRONG_TOPICS,
-  DEMO_WEAK_TOPICS,
-  DEMO_WEEKLY_GOAL,
-  computeLevel,
-} from "./mocks/fixtures/users";
+import { STRONG_TOPICS, WEAK_TOPICS, WEEKLY_GOAL, computeLevel } from "./mocks/fixtures/users";
 import { ApiError } from "./api/client";
 
-const DEMO_ACTIVITIES: ActivityEntry[] = [];
+const EMPTY_ACTIVITIES: ActivityEntry[] = [];
 
 class UserService {
   async getLearnerDashboard(): Promise<LearnerDashboard> {
@@ -52,7 +47,7 @@ class UserService {
       level: computeLevel(session.user.level.xp),
       streakDays: session.user.streakDays,
       credits: session.user.credits,
-      weeklyGoal: DEMO_WEEKLY_GOAL,
+      weeklyGoal: WEEKLY_GOAL,
       // Aucun chapitre « en cours » n'est inventé : la carte n'apparaît que
       // lorsqu'une tentative réelle existe.
       lastActivity: lastAttempt
@@ -62,8 +57,8 @@ class UserService {
             progressPercent: Math.round((lastAttempt.score / Math.max(1, lastAttempt.total)) * 100),
           }
         : null,
-      weakTopics: DEMO_WEAK_TOPICS as MasteryTopic[],
-      strongTopics: DEMO_STRONG_TOPICS as MasteryTopic[],
+      weakTopics: WEAK_TOPICS as MasteryTopic[],
+      strongTopics: STRONG_TOPICS as MasteryTopic[],
       recentActivities: lastAttempt
         ? [
             {
@@ -75,14 +70,13 @@ class UserService {
               icon: lastAttempt.passed ? "fa-solid fa-circle-check" : "fa-solid fa-circle-xmark",
               tone: lastAttempt.passed ? "success" : "danger",
             },
-            ...DEMO_ACTIVITIES,
+            ...EMPTY_ACTIVITIES,
           ]
-        : DEMO_ACTIVITIES,
+        : EMPTY_ACTIVITIES,
       upcomingCompositions: compositions.filter((item) => item.status !== "closed"),
       classrooms,
       recommendedExams: exams.items,
       lastAttempt: lastAttempt ?? null,
-      isDemo: true,
     };
   }
 
@@ -157,7 +151,6 @@ class UserService {
         scoreOn20: copy.scoreOn20,
         submittedAt: copy.submittedAt,
       })),
-      isDemo: true,
     };
   }
 
@@ -180,7 +173,6 @@ class UserService {
       contributions: { pending: 0, approved: 0, rejected: exams.total },
       ai: { analysesThisMonth: 0, creditsConsumed: 0 },
       moderationQueue: [],
-      isDemo: true,
     };
   }
 }

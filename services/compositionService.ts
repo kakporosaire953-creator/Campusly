@@ -19,6 +19,7 @@ import type {
 } from "@/types";
 import { ApiError } from "./api/client";
 import { DEMO_COMPOSITIONS, DEMO_COPIES } from "./mocks/fixtures/compositions";
+import { authService } from "./authService";
 import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
 
 const COPIES_KEY = "composition-copies";
@@ -52,6 +53,7 @@ class CompositionService implements CompositionServiceContract {
   async submit(input: CompositionAttemptInput): Promise<CompositionCopy> {
     await demoDelay(650);
     const composition = await this.getById(input.compositionId);
+    const session = await authService.getSession();
 
     const perQuestion = Math.round((composition.totalPoints / Math.max(1, composition.questions.length)) * 10) / 10;
 
@@ -91,8 +93,8 @@ class CompositionService implements CompositionServiceContract {
       id: uid("copy"),
       compositionId: composition.id,
       compositionTitle: composition.title,
-      studentName: "Rosaire Kakpo",
-      matricule: "23180001",
+      studentName: session ? `${session.user.prenom} ${session.user.nom}` : "Étudiant",
+      matricule: session?.user.matricule ?? "",
       submittedAt: nowIso(),
       scoreOn20,
       passed: scoreOn20 >= composition.passMark,
@@ -102,7 +104,7 @@ class CompositionService implements CompositionServiceContract {
       validation: "pending_review",
       feedback:
         scoreOn20 >= composition.passMark
-          ? "Copie transmise. La note affichée est une estimation locale de démonstration, en attente de validation par l'enseignant."
+          ? "Copie transmise. La note affichée est une estimation automatique locale, en attente de validation par l'enseignant."
           : "Copie transmise. Des révisions ciblées sont recommandées ; la note sera confirmée par l'enseignant.",
       questions,
     };

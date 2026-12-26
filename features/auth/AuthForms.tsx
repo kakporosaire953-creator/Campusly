@@ -7,7 +7,6 @@ import { DEPARTMENTS_BY_FACULTY, FACULTIES, type FacultyCode } from "@/types";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ApiError } from "@/services/api/client";
-import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/shared/CampuslyLogo";
 import { OPENING_FACULTIES, roleLabelKeys } from "@/config/site";
 import { PreferencesPanel } from "@/components/shared/PreferencesPanel";
@@ -30,13 +29,14 @@ type RoleChoice = "learner" | "teacher";
  * deux étapes remplissent le même état et le même formulaire. Un retour
  * d'erreur portant sur un champ de l'étape 1 ramène automatiquement à celle-ci.
  *
- * ⚠️ L'authentification reste SIMULÉE (voir la mention sous la carte) : aucun
- * mot de passe n'est vérifié et aucun compte réel n'est créé.
+ * Les comptes sont créés par l'inscription et conservés localement dans le
+ * navigateur (voir `authService`) : il n'existe aucun compte pré-créé, et la
+ * connexion vérifie l'identifiant et le mot de passe choisis à l'inscription.
  */
 export function AuthForms() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { status, login, register, enterDemo } = useSession();
+  const { status, login, register } = useSession();
   const { toast } = useToast();
   const t = useT();
 
@@ -52,7 +52,6 @@ export function AuthForms() {
   const [role, setRole] = useState<RoleChoice>("learner");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [exploring, setExploring] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [loginIdentifier, setLoginIdentifier] = useState("");
@@ -171,21 +170,6 @@ export function AuthForms() {
       }
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  /**
-   * Explorer sans compte : rouvre la session de démonstration (apprenant) puis
-   * renvoie vers la page demandée. Sans cela, un visiteur déconnecté qui clique
-   * ici repartait vers /dashboard… qui le renvoyait aussitôt vers /auth.
-   */
-  const handleExplore = async () => {
-    setExploring(true);
-    try {
-      await enterDemo("learner");
-      router.push(next);
-    } finally {
-      setExploring(false);
     }
   };
 
@@ -545,7 +529,7 @@ export function AuthForms() {
                             maxLength={8}
                             value={form.matricule}
                             onChange={(event) => set("matricule", event.target.value.replace(/\D/g, ""))}
-                            placeholder="23180001"
+                            placeholder="12345678"
                             aria-invalid={Boolean(errors.matricule)}
                           />
                           {errors.matricule ? (
@@ -684,27 +668,8 @@ export function AuthForms() {
             </form>
           )}
 
-          <div className="auth__explore">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="fa-solid fa-compass"
-              onClick={handleExplore}
-              disabled={exploring}
-            >
-              {exploring ? t("auth.exploring") : t("auth.explore")}
-            </Button>
-          </div>
         </div>
 
-        <div className="auth__note" role="note">
-          <p>
-            <strong>{t("auth.demoStrong")}</strong> {t("auth.demoText")}
-          </p>
-          <p>
-            {t("auth.demoAccounts")}
-          </p>
-        </div>
           </div>
         </div>
       </main>
