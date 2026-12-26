@@ -113,7 +113,7 @@ const pub = (
   contributorName: "Bibliothèque de l'UAC (PAESE-UAC)",
   publishedAt,
   tags: ["PAESE-UAC"],
-  sourceUrl: `https://bu-uac.org/epreuves/${paeseId}/link`,
+  sourceUrl: `/documents/paese/${paeseId}.pdf`,
 });
 
 export const PUBLISHED_EXAMS: Exam[] = [
