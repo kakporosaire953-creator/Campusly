@@ -22,7 +22,7 @@ import {
  * ---------------------------------------------------------------------------
  * Une capsule discrète (« globe + FR ») ouvre deux zones nettement séparées :
  *
- *   LANGUE      sept langues, chacune écrite dans son écriture native
+ *   LANGUE      deux langues (français et anglais), chacune écrite dans son écriture native
  *   APPARENCE   clair / sombre / automatique
  *
  * Pourquoi un seul panneau : le header ne doit pas se remplir de sept noms de

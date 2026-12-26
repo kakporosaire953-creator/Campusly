@@ -1,7 +1,12 @@
 /**
  * Campusly — configuration des langues.
  * ---------------------------------------------------------------------------
- * Sept langues d'interface, le français par défaut.
+ * Deux langues d'interface (français et anglais), le français par défaut.
+ *
+ * Décision d'ouverture : la plateforme ne propose que ces deux langues.
+ * Les cinq autres dictionnaires (es, de, zh-CN, fon, yo) ont été retirés ;
+ * un cookie `campusly.lang` ancien portant l'une d'elles retombe sur le
+ * français (`isLocale` ne la reconnaît plus).
  *
  * Choix d'architecture : **aucun préfixe d'URL**. La langue est une
  * préférence (cookie + `localStorage`), exactement comme l'apparence. Aucune
@@ -15,7 +20,7 @@
  * `lib/i18n/metadata.ts`) pour rester indexables.
  */
 
-export const LOCALES = ["fr", "en", "es", "de", "zh-CN", "fon", "yo"] as const;
+export const LOCALES = ["fr", "en"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
@@ -36,7 +41,7 @@ export interface LocaleConfig {
   french: string;
   /** Code BCP-47 complet, pour `lang`, `hreflang` et `Intl`. */
   bcp47: string;
-  /** Sens d'écriture — les sept langues sont latines ou sinographiques (LTR). */
+  /** Sens d'écriture — LTR pour les deux langues proposées. */
   dir: "ltr" | "rtl";
   /** Abréviation affichée dans la capsule du header (2 à 3 caractères). */
   short: string;
@@ -45,14 +50,9 @@ export interface LocaleConfig {
   /** Devise affichée dans l'interface (le montant n'est jamais converti). */
   currency: string;
   /**
-   * Pile système ajoutée APRÈS les fontes de secours auto-hébergées.
-   * `Baloo 2` et `Manrope` ne portent que le latin de base : le chinois, le
-   * fon et le yoruba ont besoin de glyphes qu'ils n'ont pas. Ces glyphes sont
-   * fournis par les sous-ensembles `Campusly CJK` et `Campusly Fallback`
-   * (voir `styles/app/brand.css`), auto-hébergés et testés. Ce champ ne sert
-   * donc qu'à préférer la fonte système de la machine quand elle existe
-   * (PingFang sur macOS, Segoe UI sur Windows), pour un rendu plus proche de
-   * l'OS — jamais à combler un manque.
+   * Pile système ajoutée APRÈS les fontes de marque. Conservé pour les
+   * futures langues ; le français et l'anglais n'en ont pas besoin
+   * (latin de base couvert par Baloo 2 / Manrope).
    */
   fontFallback?: string;
   /** Vrai si les traductions n'ont pas pu être validées par un locuteur. */
@@ -81,74 +81,6 @@ export const LOCALE_CONFIG: Record<Locale, LocaleConfig> = {
     dateLocale: "en-GB",
     currency: "XOF",
     needsLinguisticReview: false,
-  },
-  es: {
-    code: "es",
-    native: "Español",
-    french: "Espagnol",
-    bcp47: "es",
-    dir: "ltr",
-    short: "ES",
-    dateLocale: "es-ES",
-    currency: "XOF",
-    needsLinguisticReview: false,
-  },
-  de: {
-    code: "de",
-    native: "Deutsch",
-    french: "Allemand",
-    bcp47: "de",
-    dir: "ltr",
-    short: "DE",
-    dateLocale: "de-DE",
-    currency: "XOF",
-    needsLinguisticReview: false,
-  },
-  "zh-CN": {
-    code: "zh-CN",
-    native: "中文",
-    french: "Chinois simplifié",
-    bcp47: "zh-CN",
-    dir: "ltr",
-    short: "中文",
-    dateLocale: "zh-CN",
-    currency: "XOF",
-    /* Les sinogrammes de l'interface sont couverts par le sous-ensemble
-       auto-hébergé `Campusly CJK` (393 caractères, 63 Ko). La pile système
-       passe ensuite, pour préférer la fonte native de la machine. */
-    fontFallback: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
-    /* Traductions rédigées et relues dans cette passe, sans validation par un
-       locuteur natif externe : signalé dans le rapport final. */
-    needsLinguisticReview: true,
-  },
-  fon: {
-    code: "fon",
-    native: "Fɔngbè",
-    french: "Fon",
-    bcp47: "fon",
-    dir: "ltr",
-    short: "FON",
-    dateLocale: "fr-FR",
-    currency: "XOF",
-    /* Le fon s'écrit avec l'alphabet latin étendu (ɖ, ɛ, ɔ, ǔ, ǎ…). Manrope et
-       Baloo 2 ne garantissent pas ces graphèmes : on complète par les piles
-       système qui les contiennent. */
-    fontFallback: '"Noto Sans", "DejaVu Sans", "Segoe UI", sans-serif',
-    needsLinguisticReview: true,
-  },
-  yo: {
-    code: "yo",
-    native: "Yorùbá",
-    french: "Yoruba",
-    bcp47: "yo",
-    dir: "ltr",
-    short: "YO",
-    dateLocale: "yo-NG",
-    currency: "XOF",
-    /* Le yoruba est une langue à tons : á à ẹ ọ ṣ et les tons souscrits
-       exigent une couverture Unicode que les fontes de marque n'ont pas. */
-    fontFallback: '"Noto Sans", "DejaVu Sans", "Segoe UI", sans-serif',
-    needsLinguisticReview: true,
   },
 };
 

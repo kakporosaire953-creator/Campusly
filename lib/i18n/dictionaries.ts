@@ -2,7 +2,7 @@
  * Campusly — chargement des dictionnaires.
  * ---------------------------------------------------------------------------
  * Côté serveur, un **seul** dictionnaire est chargé : celui de la langue
- * active. Les sept dictionnaires ne partent donc jamais dans le bundle
+ * active. Les deux dictionnaires ne partent donc jamais dans le bundle
  * client, et changer de langue recharge la page (ce qui est le comportement
  * attendu pour du contenu rendu côté serveur : `<html lang>`, `<title>` et
  * les `meta` suivent).
@@ -17,20 +17,10 @@ import type { Messages } from "./types";
 
 import fr from "@/messages/fr.json";
 import en from "@/messages/en.json";
-import es from "@/messages/es.json";
-import de from "@/messages/de.json";
-import zhCN from "@/messages/zh-CN.json";
-import fon from "@/messages/fon.json";
-import yo from "@/messages/yo.json";
 
 const DICTIONARIES: Record<Locale, Messages> = {
   fr: fr as Messages,
   en: en as Messages,
-  es: es as Messages,
-  de: de as Messages,
-  "zh-CN": zhCN as Messages,
-  fon: fon as Messages,
-  yo: yo as Messages,
 };
 
 /** Dictionnaire d'une langue ; repli sur le français si la langue est inconnue. */

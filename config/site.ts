@@ -1,9 +1,35 @@
-import type { UserRole } from "@/types";
+import type { FacultyCode, UserRole } from "@/types";
 
 /**
  * Configuration statique du frontend Campusly.
  * Aucun secret, aucune URL de backend : uniquement de la présentation.
  */
+
+/**
+ * Ouverture par faculté.
+ * ---------------------------------------------------------------------------
+ * À l'ouverture, le site n'est disponible que pour une faculté : la FLLAC
+ * en premier lieu. `OPENING_FACULTIES` est la source unique de cette liste :
+ * la page d'accueil (statistique « Facultés », mention d'ouverture) et le
+ * formulaire d'inscription (choix de faculté limité à ces facultés) la
+ * lisent toutes les deux. Quand une nouvelle faculté ouvrira, l'ajouter ici
+ * mettra à jour l'accueil et l'inscription automatiquement.
+ */
+export const OPENING_FACULTIES: readonly FacultyCode[] = ["FLLAC"];
+
+/**
+ * Compteurs réels de la plateforme, affichés sur l'accueil.
+ * ---------------------------------------------------------------------------
+ * Ils sont à zéro tant que la plateforme n'a pas d'utilisateurs réels :
+ * aucun chiffre fictif n'est présenté aux visiteurs. À l'ouverture du
+ * backend, ces compteurs seront alimentés par les données réelles
+ * (épreuves publiées, comptes étudiants) et les chiffres affichés suivront
+ * automatiquement, sans changement de la page.
+ */
+export const PLATFORM_STATS = {
+  exams: 0,
+  students: 0,
+} as const;
 
 export const siteConfig = {
   name: "Campusly",
@@ -29,9 +55,9 @@ export const siteConfig = {
  * valides depuis les pages légales et « à propos ».
  */
 export const publicNav = [
-  { href: "/#experience", labelKey: "nav.features", label: "Fonctions" },
+  { href: "/#features", labelKey: "nav.features", label: "Fonctions" },
   { href: "/#campusly-ai", labelKey: "nav.ai", label: "Campusly AI" },
-  { href: "/#compositions", labelKey: "nav.compositions", label: "Compositions" },
+  { href: "/#nouveautes", labelKey: "nav.compositions", label: "Compositions" },
   { href: "/a-propos", labelKey: "nav.project", label: "Le projet" },
 ] as const;
 
@@ -68,7 +94,7 @@ export const footerNav: ReadonlyArray<{
   {
     titleKey: "footer.groupResources",
     links: [
-      { href: "/#experience", labelKey: "footer.linkOverview", label: "Vue d'ensemble" },
+      { href: "/#features", labelKey: "footer.linkOverview", label: "Vue d'ensemble" },
       { href: "/#faq", labelKey: "footer.linkFaq", label: "Questions fréquentes" },
       { href: "/offline", labelKey: "footer.linkOffline", label: "Mode hors ligne" },
       { href: "/conditions", labelKey: "footer.linkTerms", label: "Conditions d'utilisation" },
