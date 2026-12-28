@@ -17,7 +17,7 @@
  */
 
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { FACULTIES } from "@/types/auth";
 import type {
@@ -60,9 +60,32 @@ interface StoredSession {
   createdAt: string;
 }
 
+/** Tentatives comptées par clé (connexion/register/reset) — anti-force-brute. */
+interface AttemptRecord {
+  count: number;
+  windowStart: number;
+  blockedUntil: number;
+}
+
+/** Jeton de réinitialisation : seul le SHA-256 est stocké, usage unique. */
+interface PasswordResetRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
 interface Database {
   users: StoredUser[];
   sessions: StoredSession[];
+  /** Compteurs d'authentification par clé `action:ip:identifiant`. */
+  attempts: Record<string, AttemptRecord>;
+  passwordResets: PasswordResetRecord[];
+}
+
+function emptyDatabase(): Database {
+  return { users: [], sessions: [], attempts: {}, passwordResets: [] };
 }
 
 const SESSION_DAYS = 30;
@@ -74,17 +97,30 @@ export function databasePath(): string {
 
 function readDatabase(): Database {
   const file = databasePath();
-  if (!existsSync(file)) return { users: [], sessions: [] };
+  if (!existsSync(file)) return emptyDatabase();
   try {
     const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<Database>;
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      attempts:
+        parsed.attempts && typeof parsed.attempts === "object" && !Array.isArray(parsed.attempts)
+          ? parsed.attempts
+          : {},
+      passwordResets: Array.isArray(parsed.passwordResets) ? parsed.passwordResets : [],
     };
-  } catch {
-    // Base illisible : on repart d'une base vide plutôt que de planter
-    // toutes les connexions (le fichier corrompu reste sur le disque).
-    return { users: [], sessions: [] };
+  } catch (error) {
+    // Base illisible : JAMAIS repartir à vide en silence (perte des comptes).
+    // On conserve une copie horodatée du fichier fautif pour réparation,
+    // on journalise, et l'API répond 500 jusqu'à correction manuelle.
+    const backup = `${file}.corrupt-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    try {
+      copyFileSync(file, backup);
+    } catch {
+      /* copie impossible : l'erreur ci-dessous reste la réponse */
+    }
+    console.error(`[campusly] Base de comptes illisible : ${file} (copie : ${backup})`, error);
+    throw new AuthError(500, "INTERNAL", "La base de comptes du serveur est illisible. Contacte le support Campusly.");
   }
 }
 
@@ -99,25 +135,95 @@ function writeDatabase(db: Database): void {
 
 function withDatabase<T>(mutator: (db: Database) => T): T {
   const db = readDatabase();
-  const result = mutator(db);
-  writeDatabase(db);
-  return result;
+  try {
+    const result = mutator(db);
+    writeDatabase(db);
+    return result;
+  } catch (error) {
+    // Persister quand même : les compteurs anti-force-brute vivent dans le
+    // même mutateur qui lève l'erreur (401/429) après les avoir mis à jour.
+    try {
+      writeDatabase(db);
+    } catch {
+      /* l'erreur métier d'origine reste celle renvoyée */
+    }
+    throw error;
+  }
 }
 
 /* ── Hachage mots de passe et jetons ──────────────────────────────────────── */
 
+const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, keylen: 64 } as const;
+
 function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(password, salt, 64).toString("hex");
-  return `scrypt$${salt}$${hash}`;
+  const hash = scryptSync(password, salt, SCRYPT_PARAMS.keylen, {
+    N: SCRYPT_PARAMS.N,
+    r: SCRYPT_PARAMS.r,
+    p: SCRYPT_PARAMS.p,
+  }).toString("hex");
+  // Format versionné : les paramètres sont relus à la vérification, ce qui
+  // permettra de renforcer le coût plus tard sans invalider les comptes.
+  return `scrypt$v1$${SCRYPT_PARAMS.N}$${SCRYPT_PARAMS.r}$${SCRYPT_PARAMS.p}$${salt}$${hash}`;
 }
 
 function verifyPassword(password: string, stored: string): boolean {
-  const [scheme, salt, expectedHex] = stored.split("$");
-  if (scheme !== "scrypt" || !salt || !expectedHex) return false;
-  const actual = scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHex, "hex");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  try {
+    const parts = stored.split("$");
+    let N: number = SCRYPT_PARAMS.N;
+    let r: number = SCRYPT_PARAMS.r;
+    let p: number = SCRYPT_PARAMS.p;
+    let salt: string | undefined;
+    let expectedHex: string | undefined;
+    if (parts[1] === "v1" && parts.length === 7) {
+      N = Number(parts[2]);
+      r = Number(parts[3]);
+      p = Number(parts[4]);
+      salt = parts[5];
+      expectedHex = parts[6];
+      const sane =
+        Number.isInteger(N) && N >= 1024 && N <= 2 ** 20 && (N & (N - 1)) === 0 &&
+        Number.isInteger(r) && r >= 1 && r <= 64 &&
+        Number.isInteger(p) && p >= 1 && p <= 16;
+      if (!sane) return false;
+    } else if (parts.length === 3) {
+      // Ancien format `scrypt$salt$hash` (coût par défaut Node) : les
+      // comptes créés avant le versionnement restent valides.
+      salt = parts[1];
+      expectedHex = parts[2];
+    }
+    if (parts[0] !== "scrypt" || !salt || !expectedHex) return false;
+    const expected = Buffer.from(expectedHex, "hex");
+    if (expected.length === 0) return false;
+    const actual = scryptSync(password, salt, expected.length, { N, r, p });
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+/** Haché factice vérifié quand le compte n'existe pas : sans lui, la durée
+ *  de réponse révélerait si l'identifiant existe (énumération par timing). */
+let dummyPasswordHash: string | null = null;
+function getDummyPasswordHash(): string {
+  if (!dummyPasswordHash) dummyPasswordHash = hashPassword(randomBytes(18).toString("hex"));
+  return dummyPasswordHash;
+}
+
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
+
+function assertPasswordPolicy(password: string, field: string): void {
+  if (!password || password.length < PASSWORD_MIN_LENGTH) {
+    throw new AuthError(400, "VALIDATION", "Le mot de passe est invalide.", {
+      [field]: `${PASSWORD_MIN_LENGTH} caractères minimum`,
+    });
+  }
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    throw new AuthError(400, "VALIDATION", "Le mot de passe est invalide.", {
+      [field]: `${PASSWORD_MAX_LENGTH} caractères maximum`,
+    });
+  }
 }
 
 function hashToken(token: string): string {
@@ -194,14 +300,62 @@ function issueSession(db: Database, user: StoredUser): IssuedSession {
   return { user: toProfile(user), token, expiresAt };
 }
 
+/* ── Protection anti-force-brute (compteurs persistés dans la base) ───────── */
+
+/** Contexte de requête fourni par la couche HTTP (adresse IP réelle). */
+export interface AuthRequestMeta {
+  ip?: string;
+}
+
+const LOGIN_WINDOW_MS = 15 * 60_000;
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_BLOCK_MS = 15 * 60_000;
+const REGISTER_WINDOW_MS = 60 * 60_000;
+const REGISTER_MAX_ATTEMPTS = 10;
+const RESET_WINDOW_MS = 60 * 60_000;
+const RESET_MAX_ATTEMPTS = 5;
+const PASSWORD_RESET_TTL_MS = 60 * 60_000;
+
+function ipKey(meta?: AuthRequestMeta): string {
+  return meta?.ip?.trim() || "unknown";
+}
+
+function assertNotBlocked(db: Database, key: string): void {
+  const record = db.attempts[key];
+  if (record && record.blockedUntil > Date.now()) {
+    throw new AuthError(429, "RATE_LIMITED", "Trop de tentatives. Réessaie dans quelques minutes.");
+  }
+}
+
+/** Incrémente le compteur de la clé (fenêtre glissante) et le persiste. */
+function touchAttempt(db: Database, key: string, windowMs: number): AttemptRecord {
+  const now = Date.now();
+  let record = db.attempts[key];
+  if (!record || now - record.windowStart > windowMs) {
+    record = { count: 0, windowStart: now, blockedUntil: 0 };
+  }
+  record.count += 1;
+  db.attempts[key] = record;
+  return record;
+}
+
+function pruneExpiredResets(db: Database): void {
+  const now = Date.now();
+  db.passwordResets = db.passwordResets.filter((reset) => Date.parse(reset.expiresAt) > now);
+}
+
 /* ── Opérations ───────────────────────────────────────────────────────────── */
 
-export function registerUser(input: RegisterInput): IssuedSession {
+export function registerUser(input: RegisterInput, meta?: AuthRequestMeta): IssuedSession {
   const fields: Record<string, string> = {};
   if (!input.prenom?.trim()) fields.prenom = "Le prénom est obligatoire";
   if (!input.nom?.trim()) fields.nom = "Le nom est obligatoire";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.email ?? "")) fields.email = "Adresse e-mail invalide";
-  if (!input.password || input.password.length < 8) fields.password = "8 caractères minimum";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((input.email ?? "").trim())) fields.email = "Adresse e-mail invalide";
+  if (!input.password || input.password.length < PASSWORD_MIN_LENGTH) {
+    fields.password = `${PASSWORD_MIN_LENGTH} caractères minimum`;
+  } else if (input.password.length > PASSWORD_MAX_LENGTH) {
+    fields.password = `${PASSWORD_MAX_LENGTH} caractères maximum`;
+  }
   if (input.role !== "learner" && input.role !== "teacher") fields.role = "Rôle invalide";
   if (!isFacultyCode(input.faculty)) fields.faculty = "Faculté invalide";
   if (input.role === "learner" && !/^\d{8}$/.test(input.matricule ?? "")) {
@@ -212,6 +366,12 @@ export function registerUser(input: RegisterInput): IssuedSession {
   }
 
   return withDatabase((db) => {
+    // Anti-spam d'inscriptions : au-delà du quota horaire par IP, 429.
+    const attemptKey = `register:${ipKey(meta)}`;
+    assertNotBlocked(db, attemptKey);
+    if (touchAttempt(db, attemptKey, REGISTER_WINDOW_MS).count > REGISTER_MAX_ATTEMPTS) {
+      throw new AuthError(429, "RATE_LIMITED", "Trop de tentatives. Réessaie plus tard.");
+    }
     const email = input.email.trim().toLowerCase();
     const conflicts: Record<string, string> = {};
     if (db.users.some((user) => user.email.toLowerCase() === email)) {
@@ -232,7 +392,7 @@ export function registerUser(input: RegisterInput): IssuedSession {
       id: `user-${randomBytes(9).toString("hex")}`,
       prenom: input.prenom.trim(),
       nom: input.nom.trim(),
-      email: input.email.trim(),
+      email,
       role: input.role,
       teacherStatus: input.role === "teacher" ? "pending" : "none",
       matricule: input.role === "learner" ? input.matricule : undefined,
@@ -252,19 +412,29 @@ export function registerUser(input: RegisterInput): IssuedSession {
   });
 }
 
-export function loginUser(input: LoginInput): IssuedSession {
+export function loginUser(input: LoginInput, meta?: AuthRequestMeta): IssuedSession {
   const identifier = (input.identifier ?? "").trim();
   if (!identifier || !input.password) {
     throw new AuthError(400, "VALIDATION", "Identifiant et mot de passe requis.");
   }
   return withDatabase((db) => {
+    const attemptKey = `login:${ipKey(meta)}:${identifier.toLowerCase()}`;
+    assertNotBlocked(db, attemptKey);
     const user = db.users.find(
       (candidate) =>
         candidate.email.toLowerCase() === identifier.toLowerCase() || candidate.matricule === identifier,
     );
-    if (!user || !verifyPassword(input.password, user.passwordHash)) {
+    // Toujours vérifier un haché (factice si le compte n'existe pas) pour ne
+    // pas révéler l'existence du compte par le temps de réponse.
+    const passwordOk = verifyPassword(input.password, user?.passwordHash ?? getDummyPasswordHash());
+    if (!user || !passwordOk) {
+      const record = touchAttempt(db, attemptKey, LOGIN_WINDOW_MS);
+      if (record.count >= LOGIN_MAX_FAILURES) {
+        record.blockedUntil = Date.now() + LOGIN_BLOCK_MS;
+      }
       throw new AuthError(401, "UNAUTHENTICATED", "Identifiants incorrects. Vérifie ton e-mail/matricule et ton mot de passe.");
     }
+    delete db.attempts[attemptKey];
     return issueSession(db, user);
   });
 }
@@ -394,11 +564,7 @@ export function changePasswordUser(
   newPassword: string,
   currentToken?: string | null,
 ): void {
-  if (!newPassword || newPassword.length < 8) {
-    throw new AuthError(400, "VALIDATION", "Le nouveau mot de passe est invalide.", {
-      newPassword: "8 caractères minimum",
-    });
-  }
+  assertPasswordPolicy(newPassword ?? "", "newPassword");
   withDatabase((db) => {
     const user = requireStoredUser(db, userId);
     if (!verifyPassword(currentPassword ?? "", user.passwordHash)) {
@@ -421,6 +587,80 @@ export function deleteUser(userId: string): void {
     requireStoredUser(db, userId);
     db.users = db.users.filter((user) => user.id !== userId);
     db.sessions = db.sessions.filter((session) => session.userId !== userId);
+    db.passwordResets = db.passwordResets.filter((reset) => reset.userId !== userId);
+  });
+}
+
+export interface PasswordResetRequestResult {
+  sent: true;
+  /**
+   * Jeton en clair — réservé au serveur (journalisation pour remise au
+   * titulaire par le secrétariat) et aux tests. La route HTTP ne le
+   * renvoie JAMAIS au client : la réponse est générique, qu'un compte
+   * existe ou non (pas d'énumération).
+   */
+  token: string | null;
+}
+
+export function requestPasswordReset(
+  identifierRaw: string,
+  meta?: AuthRequestMeta,
+): PasswordResetRequestResult {
+  const identifier = (identifierRaw ?? "").trim();
+  if (!identifier) return { sent: true, token: null };
+  return withDatabase((db) => {
+    pruneExpiredResets(db);
+    const attemptKey = `reset:${ipKey(meta)}:${identifier.toLowerCase()}`;
+    assertNotBlocked(db, attemptKey);
+    if (touchAttempt(db, attemptKey, RESET_WINDOW_MS).count > RESET_MAX_ATTEMPTS) {
+      return { sent: true, token: null };
+    }
+    const user = db.users.find(
+      (candidate) =>
+        candidate.email.toLowerCase() === identifier.toLowerCase() || candidate.matricule === identifier,
+    );
+    if (!user) return { sent: true, token: null };
+
+    const token = randomBytes(32).toString("base64url");
+    // Un seul jeton actif par compte : le nouveau remplace l'ancien.
+    db.passwordResets = db.passwordResets.filter((reset) => reset.userId !== user.id);
+    db.passwordResets.push({
+      id: `reset-${randomBytes(9).toString("hex")}`,
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+    // Aucun fournisseur d'e-mail n'est encore branché : le lien est
+    // journalisé côté serveur pour être transmis au titulaire du compte
+    // par le secrétariat (e-mail/WhatsApp). Le jour où un fournisseur
+    // sera configuré, l'envoi partira d'ici — jamais côté client.
+    console.info(
+      `[campusly] Réinitialisation demandée pour le compte ${user.id} : /auth?resetToken=${token} (valide 1 h)`,
+    );
+    return { sent: true, token };
+  });
+}
+
+export function confirmPasswordReset(tokenRaw: string, newPassword: string): { ok: true } {
+  assertPasswordPolicy(newPassword ?? "", "newPassword");
+  const token = (tokenRaw ?? "").trim();
+  return withDatabase((db) => {
+    pruneExpiredResets(db);
+    const tokenHash = hashToken(token);
+    const reset = db.passwordResets.find((candidate) => candidate.tokenHash === tokenHash);
+    if (!reset) {
+      throw new AuthError(400, "VALIDATION", "Lien de réinitialisation invalide ou expiré. Redemande un lien.", {
+        token: "Jeton invalide ou expiré (1 h) : redemande un lien.",
+      });
+    }
+    const user = requireStoredUser(db, reset.userId);
+    user.passwordHash = hashPassword(newPassword);
+    // Usage unique + toutes les sessions du compte invalidées : celui qui
+    // réinitialise repart d'une connexion fraîche avec le nouveau secret.
+    db.passwordResets = db.passwordResets.filter((candidate) => candidate.userId !== user.id);
+    db.sessions = db.sessions.filter((session) => session.userId !== user.id);
+    return { ok: true as const };
   });
 }
 

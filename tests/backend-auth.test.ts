@@ -1,17 +1,24 @@
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   AuthError,
   changePasswordUser,
+  confirmPasswordReset,
+  databasePath,
   deleteUser,
   getSessionUser,
   getUserCounts,
   loginUser,
   registerUser,
+  requestPasswordReset,
   requestTeacherActivationUser,
   updateProfileUser,
 } from "@/server/auth";
 import { POST as registerRoute } from "@/app/api/auth/register/route";
 import { GET as sessionRoute } from "@/app/api/auth/session/route";
+import { POST as resetRequestRoute } from "@/app/api/auth/password-reset/route";
+import { POST as resetConfirmRoute } from "@/app/api/auth/password-reset/confirm/route";
 
 /**
  * Backend d'authentification réel : comptes et sessions côté serveur,
@@ -230,5 +237,129 @@ describe("backend auth — route HTTP et cookie de session", () => {
     );
     expect(response.status).toBe(403);
     expect(getUserCounts().users).toBe(0);
+  });
+});
+
+describe("backend auth — durcissement (anti-force-brute, réinitialisation, base protégée)", () => {
+  it("bloque les échecs de connexion répétés (429) même avec le bon mot de passe ensuite", () => {
+    registerUser({ ...LEARNER });
+    const meta = { ip: "203.0.113.1" };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect(() =>
+        loginUser({ identifier: LEARNER.email, password: "mauvais-mot-de-passe" }, meta),
+      ).toThrow(AuthError);
+    }
+    try {
+      loginUser({ identifier: LEARNER.email, password: LEARNER.password }, meta);
+      throw new Error("ne devait pas passer");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AuthError);
+      expect((error as AuthError).status).toBe(429);
+      expect((error as AuthError).code).toBe("RATE_LIMITED");
+    }
+    // Une autre adresse IP n'est pas bloquée par les échecs de la première.
+    expect(
+      loginUser({ identifier: LEARNER.email, password: LEARNER.password }, { ip: "198.51.100.7" }).user.email,
+    ).toBe(LEARNER.email);
+  });
+
+  it("limite les inscriptions par adresse IP", () => {
+    const meta = { ip: "203.0.113.9" };
+    for (let i = 0; i < 10; i += 1) {
+      registerUser(
+        { ...LEARNER, email: `limite${i}@uac.bj`, matricule: String(10000000 + i) },
+        meta,
+      );
+    }
+    expect(() =>
+      registerUser({ ...LEARNER, email: "limite10@uac.bj", matricule: "10000010" }, meta),
+    ).toThrow(AuthError);
+    expect(getUserCounts().users).toBe(10);
+  });
+
+  it("réinitialise le mot de passe par jeton à usage unique et invalide les sessions", () => {
+    const issued = registerUser({ ...LEARNER });
+    const otherDevice = loginUser({ identifier: LEARNER.email, password: LEARNER.password });
+
+    const request = requestPasswordReset(LEARNER.email);
+    expect(request.sent).toBe(true);
+    expect(request.token).toBeTruthy();
+    // Identifiant inconnu : même réponse générique, aucun jeton créé.
+    expect(requestPasswordReset("personne@uac.bj")).toEqual({ sent: true, token: null });
+
+    expect(() => confirmPasswordReset("jeton-inconnu", "nouveau-mot-de-passe")).toThrow(AuthError);
+    expect(() => confirmPasswordReset(request.token!, "court")).toThrow(AuthError);
+
+    expect(confirmPasswordReset(request.token!, "nouveau-mot-de-passe")).toEqual({ ok: true });
+    // Usage unique : le même jeton ne passe plus.
+    expect(() => confirmPasswordReset(request.token!, "autre-mot-de-passe")).toThrow(AuthError);
+    // Toutes les sessions du compte sont invalidées.
+    expect(getSessionUser(issued.token)).toBeNull();
+    expect(getSessionUser(otherDevice.token)).toBeNull();
+    // L'ancien mot de passe est refusé, le nouveau fonctionne.
+    expect(() => loginUser({ identifier: LEARNER.email, password: LEARNER.password })).toThrow(AuthError);
+    expect(loginUser({ identifier: LEARNER.email, password: "nouveau-mot-de-passe" }).user.id).toBe(issued.user.id);
+  });
+
+  it("réinitialisation via les routes HTTP : réponse générique sans jeton, confirmation complète", async () => {
+    registerUser({ ...LEARNER });
+    const post = (url: string, body: unknown) =>
+      new Request(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
+        body: JSON.stringify(body),
+      });
+
+    const requestResponse = await resetRequestRoute(
+      post("http://localhost:3000/api/auth/password-reset", { identifier: LEARNER.email }),
+    );
+    expect(requestResponse.status).toBe(200);
+    const requestText = await requestResponse.text();
+    expect(JSON.parse(requestText)).toEqual({ ok: true, data: { sent: true } });
+
+    // Le secrétariat transmet le jeton (journal serveur) : ici on le
+    // récupère par le cœur métier, comme le ferait l'opérateur.
+    const { token } = requestPasswordReset(LEARNER.email);
+    expect(token).toBeTruthy();
+    expect(requestText).not.toContain(token!);
+
+    const confirmResponse = await resetConfirmRoute(
+      post("http://localhost:3000/api/auth/password-reset/confirm", {
+        token,
+        newPassword: "nouveau-mot-de-passe",
+      }),
+    );
+    expect(confirmResponse.status).toBe(200);
+    expect(loginUser({ identifier: LEARNER.matricule, password: "nouveau-mot-de-passe" }).user.email).toBe(
+      LEARNER.email,
+    );
+  });
+
+  it("base illisible : copie de secours conservée et erreur 500, jamais de repartie à vide", () => {
+    registerUser({ ...LEARNER });
+    const file = databasePath();
+    writeFileSync(file, "{ pas du json", "utf8");
+    expect(() => getSessionUser("un-jeton")).toThrow(AuthError);
+    try {
+      registerUser({ ...LEARNER, email: "autre@uac.bj", matricule: "55667788" });
+      throw new Error("ne devait pas passer");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AuthError);
+      expect((error as AuthError).status).toBe(500);
+    }
+    const siblings = readdirSync(path.dirname(file));
+    expect(siblings.some((name) => name.includes(".corrupt-"))).toBe(true);
+    // Le fichier fautif est toujours là : aucune donnée écrasée en silence.
+    expect(readFileSync(file, "utf8")).toContain("pas du json");
+    expect(existsSync(file)).toBe(true);
+  });
+
+  it("normalise l'e-mail à l'inscription et plafonne la longueur du mot de passe", () => {
+    const issued = registerUser({ ...LEARNER, email: "  Awa.Backend@UAC.BJ " });
+    expect(issued.user.email).toBe("awa.backend@uac.bj");
+    expect(loginUser({ identifier: "AWA.BACKEND@uac.bj", password: LEARNER.password }).user.id).toBe(issued.user.id);
+    expect(() =>
+      registerUser({ ...LEARNER, email: "long@uac.bj", matricule: "66778899", password: "x".repeat(129) }),
+    ).toThrow(AuthError);
   });
 });

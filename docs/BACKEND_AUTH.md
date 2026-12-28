@@ -1,7 +1,8 @@
 # Backend Campusly — authentification
 
 > **Statut réel** : l’authentification fonctionne côté serveur (comptes,
-> sessions, mots de passe). Les autres modules (quiz, notifications,
+> sessions, mots de passe, anti-force-brute et réinitialisation).
+> Les autres modules (quiz, notifications,
 > compositions, forum, crédits…) gardent encore un fonctionnement local
 > explicite, sans données fictives, et migreront module par module.
 > Aucune donnée de démonstration n’est servie aux visiteurs.
@@ -29,12 +30,29 @@ Navigateur ──fetch (credentials: include)──▶ app/api/auth/*/route.ts
 
 ## Sécurité
 
-- **Mots de passe** : scrypt + sel aléatoire par compte (`node:crypto`) ;
-  jamais en clair, jamais renvoyés par l’API.
+- **Mots de passe** : scrypt paramétré et versionné dans le haché
+  (`scrypt$v1$N$r$p$sel$haché`, `node:crypto`) + sel aléatoire par compte ;
+  jamais en clair, jamais renvoyés par l’API. Politique : 8 à 128
+  caractères. Les anciens hachés non versionnés restent vérifiables.
+- **Anti-force-brute** (compteurs persistés dans la base, par IP) :
+  5 échecs de connexion (15 min) bloquent l’identifiant 15 minutes
+  (`429 RATE_LIMITED`) ; 10 inscriptions/heure par IP ; 5 demandes de
+  réinitialisation/heure par identifiant. La connexion vérifie toujours
+  un haché factice si le compte n’existe pas (pas d’énumération par timing).
+- **Réinitialisation** : demande générique (`{ sent: true }` même si le
+  compte n’existe pas) ; jeton aléatoire à usage unique, SHA-256 stocké,
+  valide 1 heure, sessions du compte invalidées à la confirmation.
+  Aucun fournisseur d’e-mail n’est encore branché : le serveur journalise
+  le lien (`[campusly] Réinitialisation demandée…`) pour remise au
+  titulaire par le secrétariat (e-mail/WhatsApp). Le jeton n’est jamais
+  renvoyé par l’API.
 - **Sessions** : jeton opaque aléatoire (32 octets) ; seul son SHA-256 est
   stocké en base. Cookie `campusly_session`, `httpOnly`, `SameSite=Lax`,
   `Secure` en production, expiration 30 jours.
-- **CSRF** : les mutations vérifient l’en-tête `Origin` quand il est présent.
+- **CSRF** : les mutations vérifient l’en-tête `Origin` quand il est présent
+  et refusent tout contexte `Sec-Fetch-Site: cross-site`.
+- **Cache** : toutes les réponses d’authentification sont en
+  `Cache-Control: no-store`.
 - **Profil** : mise à jour par liste blanche — `role` et `credits` ne sont
   jamais modifiables par le client ; l’XP est accepté mais le niveau est
   recalculé côté serveur.
@@ -49,6 +67,10 @@ Navigateur ──fetch (credentials: include)──▶ app/api/auth/*/route.ts
 - Fichier : `$CAMPUSLY_DATA_DIR/campusly-db.json`
   (défaut `./data/campusly-db.json`), dossier ignoré par Git.
 - Écritures atomiques (fichier temporaire + renommage).
+- **Base illisible = jamais de repartie à vide** : le fichier fautif est
+  copié en `campusly-db.json.corrupt-<horodatage>`, l’erreur est
+  journalisée et l’API répond `500` jusqu’à réparation — aucun compte
+  n’est silencieusement perdu.
 - Sauvegarde : copier le fichier JSON (arrêter le serveur ou copier pendant
   une écriture atomique — le renommage garantit un fichier complet).
 - **Production** : ce socle convient à une seule instance. La migration vers
@@ -66,13 +88,16 @@ Navigateur ──fetch (credentials: include)──▶ app/api/auth/*/route.ts
 | GET | `/api/auth/session` | cookie | `{ user, expiresAt }` ou `user: null`. |
 | PATCH | `/api/auth/me` | session | Met à jour le profil (liste blanche). |
 | POST | `/api/auth/password` | session | `{ currentPassword, newPassword }`. |
+| POST | `/api/auth/password-reset` | — | Demande de réinitialisation (réponse générique). |
+| POST | `/api/auth/password-reset/confirm` | — | `{ token, newPassword }` — usage unique, 1 h. |
 | POST | `/api/auth/teacher-activation` | session | Passe le compte enseignant en `pending`. |
 | DELETE | `/api/auth/account` | session | Supprime le compte et ses sessions. |
 | GET | `/api/auth/admin/counts` | admin | Compteurs réels des comptes. |
 
 Erreurs : enveloppe `{ ok: false, error: { code, message, fields? } }` —
 `400 VALIDATION` (champs par formulaire dans `fields`), `401 UNAUTHENTICATED`,
-`403 FORBIDDEN`, `409 CONFLICT` (doublon e-mail/matricule).
+`403 FORBIDDEN`, `409 CONFLICT` (doublon e-mail/matricule),
+`429 RATE_LIMITED` (trop de tentatives).
 
 ## Lancer et vérifier
 
@@ -111,5 +136,6 @@ quand le module IA sera branché (clés côté serveur uniquement).
 4. **Compositions et contributions modérées** : enseignants créent des
    composés réels, étudiants déposent des épreuves/corrigés, validation
    admin réelle (file serveur).
-5. **Durcir l’existant** : limitation de débit sur l’auth, vérification
-   d’e-mail et réinitialisation de mot de passe (fournisseur e-mail).
+5. **Durcir l’existant (suite)** : vérification d’e-mail, fournisseur
+   d’e-mail pour la remise automatique des liens de réinitialisation,
+   base gérée (D1/PostgreSQL) dès que le trafic dépassera une instance.

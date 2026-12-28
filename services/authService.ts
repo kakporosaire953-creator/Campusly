@@ -100,6 +100,21 @@ class AuthService {
     await apiClient.post("/api/auth/password", { currentPassword, newPassword });
   }
 
+  /**
+   * Demande de réinitialisation de mot de passe. La réponse serveur est
+   * toujours générique ({ sent: true }) pour ne rien révéler sur
+   * l'existence du compte ; le jeton est transmis au titulaire par le
+   * secrétariat (voir docs/BACKEND_AUTH.md).
+   */
+  async requestPasswordReset(identifier: string): Promise<{ sent: true }> {
+    return apiClient.post("/api/auth/password-reset", { identifier });
+  }
+
+  /** Confirme la réinitialisation avec le jeton reçu et le nouveau mot de passe. */
+  async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+    await apiClient.post("/api/auth/password-reset/confirm", { token, newPassword });
+  }
+
   async deleteAccount(): Promise<void> {
     await apiClient.delete("/api/auth/account");
   }

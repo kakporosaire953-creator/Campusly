@@ -95,6 +95,22 @@ export function createMockApiClient(ApiErrorCtor: ApiErrorCtor): ApiClient {
           return { ok: true };
         });
       }
+      if (path === "/api/auth/password-reset") {
+        // Même contrat que la vraie route : réponse générique, jeton jamais exposé.
+        return guard(ApiErrorCtor, () => {
+          server.requestPasswordReset(typeof input.identifier === "string" ? input.identifier : "");
+          return { sent: true as const };
+        });
+      }
+      if (path === "/api/auth/password-reset/confirm") {
+        return guard(ApiErrorCtor, () => {
+          server.confirmPasswordReset(
+            typeof input.token === "string" ? input.token : "",
+            typeof input.newPassword === "string" ? input.newPassword : "",
+          );
+          return { ok: true };
+        });
+      }
       if (path === "/api/auth/teacher-activation") {
         return guard(ApiErrorCtor, () =>
           server.requestTeacherActivationUser(sessionOrThrow().user.id, input as unknown as TeacherActivationInput),

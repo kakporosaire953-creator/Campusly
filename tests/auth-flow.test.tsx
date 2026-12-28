@@ -249,3 +249,40 @@ describe("comptes backend (aucun compte precree)", () => {
     expect(await screen.findByText(/connexion requise/i)).toBeInTheDocument();
   });
 });
+
+describe("mot de passe oublié — parcours UI complet", () => {
+  it("demande un lien, saisit le jeton reçu, réinitialise et revient à la connexion", async () => {
+    const user = userEvent.setup();
+    await authService.register({ ...LEARNER });
+    await authService.logout();
+
+    renderAuth();
+    await user.click(await screen.findByRole("button", { name: /mot de passe oublié/i }));
+
+    await user.type(screen.getByLabelText(/e-mail ou matricule/i), LEARNER.email);
+    await user.click(screen.getByRole("button", { name: /envoyer la demande/i }));
+
+    // Réponse générique affichée, puis second temps du formulaire.
+    expect(await screen.findByText(/Demande enregistrée/i)).toBeInTheDocument();
+
+    // Le secrétariat transmet le jeton au titulaire : on le récupère ici
+    // par le cœur métier (en production : journal serveur, jamais l'API).
+    const { requestPasswordReset } = await import("@/server/auth");
+    const { token } = requestPasswordReset(LEARNER.email);
+    expect(token).toBeTruthy();
+
+    await user.type(screen.getByLabelText(/jeton de réinitialisation/i), token!);
+    await user.type(screen.getByLabelText("Mot de passe"), "nouveau-mot-de-passe");
+    await user.type(screen.getByLabelText("Confirmer le mot de passe"), "nouveau-mot-de-passe");
+    await user.click(screen.getByRole("button", { name: /définir le nouveau mot de passe/i }));
+
+    // De retour à la connexion, identifiant pré-rempli…
+    expect(await screen.findByLabelText(/e-mail ou matricule/i)).toBeInTheDocument();
+    // …et le nouveau mot de passe fonctionne vraiment côté serveur.
+    const session = await authService.login({ identifier: LEARNER.email, password: "nouveau-mot-de-passe" });
+    expect(session.user.email).toBe(LEARNER.email);
+    await expect(
+      authService.login({ identifier: LEARNER.email, password: LEARNER.password }),
+    ).rejects.toThrow();
+  });
+});

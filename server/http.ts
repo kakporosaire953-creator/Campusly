@@ -5,7 +5,9 @@
  * (mêmes formes que types/common.ts, consommées par services/api/client.ts).
  * Session : cookie httpOnly `campusly_session`, SameSite=Lax, Secure en
  * production, 30 jours. Les mutations vérifient l'origine quand elle est
- * présente (protection CSRF de base pour les cookies).
+ * présente (protection CSRF de base pour les cookies). Toutes les réponses
+ * sont en `Cache-Control: no-store` : aucun proxy ne garde de donnée de
+ * compte ou de session.
  */
 
 import type { ApiErrorBody } from "@/types";
@@ -43,7 +45,7 @@ export function clearSessionCookieHeader(): string {
 export function jsonSuccess(data: unknown, status = 200, extraHeaders?: HeadersInit): Response {
   return new Response(JSON.stringify({ ok: true, data }), {
     status,
-    headers: { "content-type": "application/json", ...(extraHeaders ?? {}) },
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...(extraHeaders ?? {}) },
   });
 }
 
@@ -74,8 +76,24 @@ export async function readJsonBody(request: Request): Promise<Record<string, unk
   return {};
 }
 
+/**
+ * Adresse IP du client pour les limites anti-force-brute : premier saut de
+ * `x-forwarded-for` (proxy de déploiement), sinon `x-real-ip`, sinon
+ * « unknown » (partagé — les limites restent alors par identifiant).
+ */
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
 /** Anti-CSRF de base : si une Origin est envoyée, elle doit être celle du site. */
 export function mutatingOriginOk(request: Request): boolean {
+  // Navigateurs modernes : un contexte cross-site ne mute jamais l'auth.
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const host = request.headers.get("host");

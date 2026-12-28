@@ -31,10 +31,11 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 /**
  * Fournisseur de session.
  *
- * La session provient toujours d'un compte inscrit sur cet appareil
- * (inscription ou connexion réussie) : aucun profil n'est créé
- * automatiquement. En production, la session sera un cookie httpOnly émis
- * par Better Auth et chaque requête sera autorisée côté Cloudflare Worker.
+ * La session vient du backend (`/api/auth/session`, cookie httpOnly) :
+ * aucun profil n'est créé automatiquement côté client, et un compte
+ * inscrit sur un appareil fonctionne sur tous les autres. Les refus
+ * d'accès affichés ici ne sont qu'un confort d'interface — l'autorisation
+ * réelle est toujours vérifiée côté serveur dans `server/auth.ts`.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);

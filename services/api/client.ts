@@ -37,7 +37,7 @@ export interface RequestOptions {
 /**
  * Interface du client HTTP utilisé par les services frontend.
  * En production, l'implémentation utilisera `fetch` avec `credentials: "include"`
- * (cookies de session Better Auth, httpOnly) et la base URL du Worker.
+ * (cookie de session httpOnly Campusly) contre le backend de même origine.
  */
 export interface ApiClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>;

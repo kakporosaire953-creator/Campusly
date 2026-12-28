@@ -32,7 +32,7 @@ export const localStore = {
     try {
       window.localStorage.setItem(fullKey(key), JSON.stringify(value));
     } catch {
-      /* quota dépassé ou stockage indisponible : la démo reste fonctionnelle en mémoire */
+      /* quota dépassé ou stockage indisponible : le repli mémoire prend le relais */
     }
   },
 
@@ -53,7 +53,8 @@ export const localStore = {
   },
 };
 
-/** Latence simulée pour rendre les états de chargement visibles et réalistes. */
+/** Petite latence locale des modules non encore migrés côté serveur,
+ *  le temps que leurs états de chargement restent perceptibles. */
 export function localDelay(ms = 140): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);

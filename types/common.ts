@@ -1,11 +1,11 @@
 /**
  * Contrats communs — Campusly
  * ---------------------------------------------------------------------------
- * Ces types décrivent les échanges attendus entre le frontend et le futur
- * backend (Cloudflare Workers + D1 + R2 + Redis). Ils sont utilisés dès
- * maintenant par les services frontend simulés (`services/`) afin que le
- * remplacement des mocks par de vrais appels HTTP ne modifie pas les
- * composants.
+ * Ces types décrivent les échanges entre le frontend et le backend
+ * Campusly (route handlers `app/api/*`). L'authentification est branchée
+ * (voir docs/BACKEND_AUTH.md) ; les autres modules migrent
+ * progressivement et leurs services locaux gardent les mêmes contrats,
+ * pour ne pas modifier les composants au moment du branchement.
  *
  * ⚠️ Aucun de ces types ne contient de secret ni de logique serveur.
  */
@@ -46,7 +46,7 @@ export type ApiErrorCode =
   | "BACKEND_UNAVAILABLE"
   | "INTERNAL";
 
-/** Corps d'erreur renvoyé par le backend (et reproduit par les mocks). */
+/** Corps d'erreur renvoyé par le backend (enveloppe de `server/http.ts`). */
 export interface ApiErrorBody {
   code: ApiErrorCode;
   message: string;
@@ -83,8 +83,7 @@ export interface DateRange {
 
 /**
  * Provenance d'une donnée affichée.
- * `demo` : fixture locale, aucune persistance serveur.
- * `api`  : donnée issue du backend (mode production, non disponible ici).
+ * `api` : donnée issue du backend Campusly.
  */
 export type DataSource = "api";
 

@@ -57,7 +57,7 @@ export default async function AboutPage() {
             </p>
           </section>
 
-          <section id="demonstration">
+          <section id="etat-plateforme">
             <h2>{pages.aboutStateTitle}</h2>
             <p>{pages.aboutStateBody}</p>
           </section>

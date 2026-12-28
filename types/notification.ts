@@ -1,9 +1,10 @@
 /**
  * Contrats Notifications — Campusly
  * ---------------------------------------------------------------------------
- * En production : notifications persistées en D1 + diffusion temps réel
- * (WebSocket Durable Object ou polling court). En démonstration : fixtures
- * locales, aucune diffusion.
+ * Cible : notifications persistées côté serveur + diffusion temps réel
+ * (polling court ou WebSocket). Le module serveur n'est pas encore
+ * branché : les notifications actuelles sont locales à l'appareil,
+ * sans aucune diffusion simulée.
  */
 
 import type { PageQuery } from "./common";

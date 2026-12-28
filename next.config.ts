@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 /**
- * Configuration Next.js — Campusly (phase frontend, sans backend).
+ * Configuration Next.js — Campusly.
+ *
+ * Backend : l'authentification est réelle et branchée (route handlers
+ * `app/api/auth/*`, logique serveur dans `server/auth.ts`, base JSON du
+ * serveur — voir docs/BACKEND_AUTH.md). Les autres modules restent pour
+ * l'instant locaux explicites côté client, sans données fictives.
  *
  * Contraintes prises en compte :
- *  - Aucune API Route, aucune Server Action métier, aucun accès base de données.
  *  - Compatibilité Cloudflare Workers via l'adaptateur OpenNext (`@opennextjs/cloudflare`).
  *    On désactive donc l'optimiseur d'images auto-hébergé (sharp) et on garde
  *    un build 100 % Node/Edge compatible.

@@ -1,6 +1,7 @@
 import { registerUser } from "@/server/auth";
 import {
   authErrorResponse,
+  clientIp,
   forbiddenOriginResponse,
   jsonSuccess,
   mutatingOriginOk,
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   if (!mutatingOriginOk(request)) return forbiddenOriginResponse();
   try {
     const body = (await readJsonBody(request)) as unknown as RegisterInput;
-    const issued = registerUser(body);
+    const issued = registerUser(body, { ip: clientIp(request) });
     return jsonSuccess(
       { user: issued.user, expiresAt: issued.expiresAt },
       201,

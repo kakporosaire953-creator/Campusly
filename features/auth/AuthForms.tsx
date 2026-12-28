@@ -7,6 +7,7 @@ import { DEPARTMENTS_BY_FACULTY, FACULTIES, type FacultyCode } from "@/types";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ApiError } from "@/services/api/client";
+import { authService } from "@/services/authService";
 import { Logo } from "@/components/shared/CampuslyLogo";
 import { roleLabelKeys } from "@/config/site";
 import { PreferencesPanel } from "@/components/shared/PreferencesPanel";
@@ -29,9 +30,12 @@ type RoleChoice = "learner" | "teacher";
  * deux étapes remplissent le même état et le même formulaire. Un retour
  * d'erreur portant sur un champ de l'étape 1 ramène automatiquement à celle-ci.
  *
- * Les comptes sont créés par l'inscription et conservés localement dans le
- * navigateur (voir `authService`) : il n'existe aucun compte pré-créé, et la
- * connexion vérifie l'identifiant et le mot de passe choisis à l'inscription.
+ * Les comptes sont créés par l'inscription et conservés CÔTÉ SERVEUR
+ * (`authService` appelle `/api/auth/*`, logique dans `server/auth.ts`) :
+ * il n'existe aucun compte pré-créé — ni compte de démonstration — et la
+ * connexion vérifie l'identifiant et le mot de passe choisis à
+ * l'inscription. Le mot de passe oublié suit le même chemin serveur
+ * (demande générique, jeton à usage unique transmis au titulaire).
  */
 export function AuthForms() {
   const searchParams = useSearchParams();
@@ -56,6 +60,18 @@ export function AuthForms() {
 
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+
+  // Réinitialisation de mot de passe : demande (étape 1) puis jeton +
+  // nouveau mot de passe (étape 2). Un lien `?resetToken=…` ouvre
+  // directement l'étape 2 avec le jeton pré-rempli.
+  const [showReset, setShowReset] = useState(() => Boolean(searchParams.get("resetToken")));
+  const [resetStep, setResetStep] = useState<1 | 2>(() => (searchParams.get("resetToken") ? 2 : 1));
+  const [resetIdentifier, setResetIdentifier] = useState("");
+  const [resetToken, setResetToken] = useState(() => searchParams.get("resetToken") ?? "");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetConfirm, setResetConfirm] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   const [form, setForm] = useState({
     prenom: "",
@@ -107,6 +123,69 @@ export function AuthForms() {
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openReset = () => {
+    setErrors({});
+    setResetSent(false);
+    setResetStep(resetToken.trim() ? 2 : 1);
+    setShowReset(true);
+  };
+
+  const handleResetRequest = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrors({});
+    if (!resetIdentifier.trim()) {
+      setErrors({ resetIdentifier: t("auth.errIdentifierRequired") });
+      return;
+    }
+    setResetBusy(true);
+    try {
+      // Réponse serveur toujours générique : on ne révèle jamais si le
+      // compte existe. Le jeton part au titulaire via le secrétariat.
+      await authService.requestPasswordReset(resetIdentifier);
+      setResetSent(true);
+      setResetStep(2);
+    } catch (cause) {
+      setErrors(
+        cause instanceof ApiError
+          ? (cause.fields ?? { form: cause.message })
+          : { form: t("auth.errReset") },
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleResetConfirm = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const fields: Record<string, string> = {};
+    if (!resetToken.trim()) fields.token = t("auth.errResetToken");
+    if (!resetPassword || resetPassword.length < 8) fields.newPassword = t("auth.errPasswordLen");
+    if (resetPassword !== resetConfirm) fields.confirm = t("auth.errConfirm");
+    setErrors(fields);
+    if (Object.keys(fields).length > 0) return;
+
+    setResetBusy(true);
+    try {
+      await authService.confirmPasswordReset(resetToken.trim(), resetPassword);
+      toast(t("auth.toastResetDone"), "success");
+      setResetToken("");
+      setResetPassword("");
+      setResetConfirm("");
+      setResetSent(false);
+      setShowReset(false);
+      setLoginIdentifier(resetIdentifier);
+      setLoginPassword("");
+    } catch (cause) {
+      setErrors(
+        cause instanceof ApiError
+          ? (cause.fields ?? { form: cause.message })
+          : { form: t("auth.errReset") },
+      );
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -224,28 +303,35 @@ export function AuthForms() {
         <div className="auth__card">
           <div className="auth__intro">
             <p className="auth__eyebrow">
-              {tab === "login"
-                ? t("auth.eyebrowLogin")
-                : step === 1
-                  ? t("auth.eyebrowRegister1")
-                  : t("auth.eyebrowRegister2")}
+              {showReset
+                ? t("auth.eyebrowReset")
+                : tab === "login"
+                  ? t("auth.eyebrowLogin")
+                  : step === 1
+                    ? t("auth.eyebrowRegister1")
+                    : t("auth.eyebrowRegister2")}
             </p>
             <h1 className="auth__title">
-              {tab === "login"
-                ? t("auth.titleLogin")
-                : step === 1
-                  ? t("auth.titleIdentity")
-                  : t("auth.titleProgram")}
+              {showReset
+                ? t("auth.titleReset")
+                : tab === "login"
+                  ? t("auth.titleLogin")
+                  : step === 1
+                    ? t("auth.titleIdentity")
+                    : t("auth.titleProgram")}
             </h1>
             <p className="auth__subtitle">
-              {tab === "login"
-                ? t("auth.subLogin")
-                : step === 1
-                  ? t("auth.subIdentity")
-                  : t("auth.subProgram")}
+              {showReset
+                ? t("auth.subReset")
+                : tab === "login"
+                  ? t("auth.subLogin")
+                  : step === 1
+                    ? t("auth.subIdentity")
+                    : t("auth.subProgram")}
             </p>
           </div>
 
+          {showReset ? null : (
           <div className="auth__tabs" role="tablist" aria-label={t("auth.tablistLabel")}>
             <button
               type="button"
@@ -266,6 +352,7 @@ export function AuthForms() {
               {t("auth.tabRegister")}
             </button>
           </div>
+          )}
 
           {rawNext ? (
             <p className="auth__notice" role="status">
@@ -273,7 +360,144 @@ export function AuthForms() {
             </p>
           ) : null}
 
-          {tab === "login" ? (
+          {showReset ? (
+            <form
+              className="auth__form"
+              onSubmit={resetStep === 1 ? handleResetRequest : handleResetConfirm}
+              noValidate
+            >
+              {resetStep === 1 ? (
+                <>
+                  <div className="auth__field">
+                    <label className="auth__label" htmlFor="resetIdentifier">
+                      {t("auth.labelIdentifier")}
+                    </label>
+                    <input
+                      id="resetIdentifier"
+                      className="auth__input"
+                      value={resetIdentifier}
+                      onChange={(event) => setResetIdentifier(event.target.value)}
+                      placeholder={t("auth.placeholderIdentifier")}
+                      autoComplete="username"
+                      aria-invalid={Boolean(errors.resetIdentifier)}
+                      aria-describedby={errors.resetIdentifier ? "resetIdentifier-error" : undefined}
+                    />
+                    {errors.resetIdentifier ? (
+                      <p className="auth__error" id="resetIdentifier-error" role="alert">
+                        {errors.resetIdentifier}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {errors.form ? (
+                    <p className="auth__error auth__error--form" role="alert">
+                      {errors.form}
+                    </p>
+                  ) : null}
+
+                  <button type="submit" className="auth__submit" disabled={resetBusy}>
+                    {resetBusy ? t("auth.resetSending") : t("auth.resetSubmit")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {resetSent ? (
+                    <p className="auth__notice" role="status">
+                      {t("auth.resetSentNotice")}
+                    </p>
+                  ) : null}
+
+                  <div className="auth__field">
+                    <label className="auth__label" htmlFor="resetToken">
+                      {t("auth.labelResetToken")}
+                    </label>
+                    <input
+                      id="resetToken"
+                      className="auth__input"
+                      value={resetToken}
+                      onChange={(event) => setResetToken(event.target.value)}
+                      placeholder={t("auth.placeholderResetToken")}
+                      autoComplete="off"
+                      aria-invalid={Boolean(errors.token)}
+                      aria-describedby={errors.token ? "resetToken-error" : undefined}
+                    />
+                    {errors.token ? (
+                      <p className="auth__error" id="resetToken-error" role="alert">
+                        {errors.token}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="auth__field">
+                    <label className="auth__label" htmlFor="resetNewPassword">
+                      {t("auth.labelNewPassword")}
+                    </label>
+                    <input
+                      id="resetNewPassword"
+                      className="auth__input"
+                      type="password"
+                      value={resetPassword}
+                      onChange={(event) => setResetPassword(event.target.value)}
+                      placeholder={t("auth.placeholderNewPassword")}
+                      autoComplete="new-password"
+                      aria-invalid={Boolean(errors.newPassword)}
+                      aria-describedby={errors.newPassword ? "resetNewPassword-error" : undefined}
+                    />
+                    {errors.newPassword ? (
+                      <p className="auth__error" id="resetNewPassword-error" role="alert">
+                        {errors.newPassword}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="auth__field">
+                    <label className="auth__label" htmlFor="resetConfirm">
+                      {t("auth.labelConfirm")}
+                    </label>
+                    <input
+                      id="resetConfirm"
+                      className="auth__input"
+                      type="password"
+                      value={resetConfirm}
+                      onChange={(event) => setResetConfirm(event.target.value)}
+                      autoComplete="new-password"
+                      aria-invalid={Boolean(errors.confirm)}
+                      aria-describedby={errors.confirm ? "resetConfirm-error" : undefined}
+                    />
+                    {errors.confirm ? (
+                      <p className="auth__error" id="resetConfirm-error" role="alert">
+                        {errors.confirm}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {errors.form ? (
+                    <p className="auth__error auth__error--form" role="alert">
+                      {errors.form}
+                    </p>
+                  ) : null}
+
+                  <button type="submit" className="auth__submit" disabled={resetBusy}>
+                    {resetBusy ? t("auth.resetConfirming") : t("auth.resetConfirmSubmit")}
+                  </button>
+                </>
+              )}
+
+              <p className="auth__switch">
+                <button
+                  type="button"
+                  className="auth__switch-link"
+                  onClick={() => {
+                    setShowReset(false);
+                    setErrors({});
+                    setResetSent(false);
+                  }}
+                >
+                  {t("auth.resetBackLogin")}
+                </button>
+              </p>
+            </form>
+          ) : tab === "login" ? (
             <form className="auth__form" onSubmit={handleLogin} noValidate>
               <div className="auth__field">
                 <label className="auth__label" htmlFor="loginIdentifier">
@@ -328,6 +552,12 @@ export function AuthForms() {
                   </p>
                 ) : null}
               </div>
+
+              <p className="auth__switch">
+                <button type="button" className="auth__switch-link" onClick={openReset}>
+                  {t("auth.forgotPassword")}
+                </button>
+              </p>
 
               {errors.form ? (
                 <p className="auth__error auth__error--form" role="alert">

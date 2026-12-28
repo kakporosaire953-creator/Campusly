@@ -1,9 +1,10 @@
 /**
  * Contrats Forum — Campusly
  * ---------------------------------------------------------------------------
- * Forum modéré : les contenus sont créés côté serveur avec un statut de
- * modération. En démonstration, les publications restent locales et sont
- * signalées comme telles.
+ * Forum modéré : les contenus seront créés côté serveur avec un statut
+ * de modération. Tant que le module n'est pas migré, les publications
+ * restent locales à l'appareil et sont signalées comme telles — aucune
+ * diffusion n'est simulée.
  */
 
 import type { PageQuery, SortQuery } from "./common";

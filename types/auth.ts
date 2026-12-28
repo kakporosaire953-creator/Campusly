@@ -1,9 +1,11 @@
 /**
  * Contrats Utilisateurs & Authentification — Campusly
  * ---------------------------------------------------------------------------
- * Le backend cible s'appuie sur Better Auth (sessions signées, cookies
- * httpOnly) et Cloudflare D1 pour les profils. Le frontend ne fait qu'appeler
- * ces opérations : il ne valide jamais une autorisation par lui-même.
+ * Comptes et sessions sont gérés par le backend Campusly
+ * (`server/auth.ts` : mots de passe scrypt, sessions par cookie httpOnly,
+ * base JSON du serveur migrable vers une base gérée). Le frontend ne fait
+ * qu'appeler ces opérations : il ne valide jamais une autorisation par
+ * lui-même.
  */
 
 import type { DateRange, PageQuery, TeacherStatus, UserRole } from "./common";
@@ -75,7 +77,7 @@ export interface WhatsAppAlertPreferences {
   revisionReminders: boolean;
   /** Compte à rebours J-7 des examens qu'il a déclarés dans son plan. */
   examReminders: boolean;
-  /** Date d'enregistrement du choix (local tant qu'il n'y a pas de backend). */
+  /** Date d'enregistrement du choix, conservée dans le profil serveur. */
   activatedAt?: string;
 }
 

@@ -2,7 +2,7 @@
   "name": "campusly",
   "version": "0.1.0",
   "private": true,
-  "description": "Campusly — plateforme académique de l'UAC (Next.js, phase démonstration sans backend)",
+  "description": "Campusly — plateforme académique de l'UAC (Next.js + backend d'authentification)",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
     "build": "next build",
