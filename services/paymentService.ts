@@ -22,13 +22,13 @@ import type {
   PaymentServiceContract,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { demoDelay } from "./mocks/store";
+import { localDelay } from "./localStore";
 
 const UNAVAILABLE = "Le paiement n'est pas encore ouvert.";
 
 class PaymentService implements PaymentServiceContract {
   async createIntent(input: PaymentIntentInput): Promise<PaymentIntent> {
-    await demoDelay(200);
+    await localDelay(200);
 
     if (!input.packId && !input.planId) {
       throw ApiError.of("VALIDATION", "Aucune offre n'est disponible à la vente.");
@@ -46,17 +46,17 @@ class PaymentService implements PaymentServiceContract {
   }
 
   async getStatus(): Promise<PaymentIntent> {
-    await demoDelay(60);
+    await localDelay(60);
     throw ApiError.of("BACKEND_UNAVAILABLE", UNAVAILABLE);
   }
 
   async cancel(): Promise<void> {
-    await demoDelay(60);
+    await localDelay(60);
     throw ApiError.of("BACKEND_UNAVAILABLE", UNAVAILABLE);
   }
 
   async receipts(): Promise<{ items: PaymentReceipt[]; total: number }> {
-    await demoDelay(60);
+    await localDelay(60);
     // Aucun encaissement n'a eu lieu : la liste reste vide par construction.
     return { items: [], total: 0 };
   }

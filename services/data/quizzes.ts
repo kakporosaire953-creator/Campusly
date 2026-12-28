@@ -1,12 +1,12 @@
 /**
- * DONNÉES DE DÉMONSTRATION — banque de questions & quiz
+ * Banque de questions Campusly
  * ---------------------------------------------------------------------------
- * Les questions ci-dessous remplacent l'ancienne génération « IA » 100 %
- * déterministe : elles servent de contenu de démonstration pour les cinq modes
- * d'apprentissage, en attendant le vrai service IA côté backend.
+ * Questions rédigées pour l'application, servies par matière aux modes
+ * d'apprentissage. La génération IA depuis un document arrivera côté
+ * backend ; en attendant, aucun énoncé n'est inventé.
  */
 
-import type { DocumentAnalysis, Quiz, QuizQuestion } from "@/types";
+import type { QuizQuestion } from "@/types";
 
 const ALGO_QUESTIONS: QuizQuestion[] = [
   {
@@ -112,7 +112,7 @@ const ANALYSE_QUESTIONS: QuizQuestion[] = [
   },
 ];
 
-export const DEMO_QUIZ_BANK: Record<string, QuizQuestion[]> = {
+export const QUIZ_BANK: Record<string, QuizQuestion[]> = {
   Algorithmique: ALGO_QUESTIONS,
   Analyse: ANALYSE_QUESTIONS,
   "Bases de données": [
@@ -139,81 +139,6 @@ export const DEMO_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       points: 4,
       explanation: "C'est une clé composée.",
       concept: "Modélisation",
-    },
-  ],
-};
-
-export const DEMO_QUIZZES: Quiz[] = [
-  {
-    id: "quiz-demo-algo",
-    title: "Algorithmique — Structures & complexité",
-    subject: "Algorithmique",
-    faculty: "FAST",
-    difficulty: "Intermédiaire",
-    mode: "qcm",
-    questions: ALGO_QUESTIONS,
-    origin: "ai",
-    createdAt: "2026-10-30T09:00:00.000Z",
-    estimatedMinutes: 12,
-  },
-  {
-    id: "quiz-demo-analyse",
-    title: "Analyse réelle — Suites et séries",
-    subject: "Analyse",
-    faculty: "FAST",
-    difficulty: "Avancé",
-    mode: "qcm",
-    questions: ANALYSE_QUESTIONS,
-    origin: "ai",
-    createdAt: "2026-10-28T09:00:00.000Z",
-    estimatedMinutes: 10,
-  },
-];
-
-export const DEMO_DOCUMENT_ANALYSIS: DocumentAnalysis = {
-  id: "doc-demo-1",
-  fileName: "cours-algorithmique-ch3.pdf",
-  detectedFaculty: "FAST",
-  detectedSubject: "Algorithmique",
-  title: "Chapitre 3 — Notations asymptotiques",
-  summary:
-    "Le document couvre les notations O, Ω et Θ, les règles de simplification et les pièges classiques d'examen (confusion pire cas / cas moyen).",
-  estimatedLevel: "Intermédiaire (Licence UAC)",
-  pageCount: 24,
-  chapters: [
-    "Chapitre 1 — Définitions et notations",
-    "Chapitre 2 — Règles de simplification",
-    "Chapitre 3 — Complexité des algorithmes classiques",
-    "Chapitre 4 — Exercices d'application",
-  ],
-  keyConcepts: [
-    { id: "c1", concept: "Notation O (majorant)", definition: "Borne supérieure asymptotique du temps d'exécution.", importance: "Fondamentale" },
-    { id: "c2", concept: "Notation Θ (équivalent)", definition: "Encadrement asymptotique : le comportement exact.", importance: "Majeure" },
-    { id: "c3", concept: "Rotation AVL", definition: "Rééquilibrage local d'un arbre binaire de recherche.", importance: "Majeure" },
-    { id: "c4", concept: "Analyse amortie", definition: "Coût moyen d'une séquence d'opérations.", importance: "Secondaire" },
-  ],
-  difficultyAreas: [
-    "Distinguer O(n²) du pire cas et O(n log n) du cas moyen",
-    "Complexité spatiale induite par la récursivité",
-    "Justifier rigoureusement une borne inférieure (Ω)",
-  ],
-  creditsCost: 25,
-};
-
-export const DEMO_SUMMARY = {
-  title: "Synthèse pédagogique — Algorithmique",
-  sections: [
-    {
-      heading: "1. Complexité asymptotique",
-      body: "O donne un majorant, Ω un minorant, Θ un encadrement. En examen, précisez toujours le modèle de coût (comparaisons, affectations) et le cas étudié.",
-    },
-    {
-      heading: "2. Structures de données",
-      body: "Table de hachage : O(1) amorti. Arbre équilibré : O(log n). Tas binaire : O(log n) pour l'insertion et l'extraction du maximum.",
-    },
-    {
-      heading: "3. Pièges fréquents",
-      body: "Confondre O et Θ, oublier le coût de la pile de récursion, ou négliger la différence entre cas moyen et pire cas.",
     },
   ],
 };

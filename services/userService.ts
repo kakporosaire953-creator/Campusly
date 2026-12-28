@@ -1,7 +1,7 @@
 /**
- * userService — SIMULATION frontend
- * Assemble les view models des tableaux de bord à partir des fixtures et du
- * profil de démonstration. En production, ces agrégats seront calculés par
+ * userService — fonctionnement local en attendant le backend du module
+ * Assemble les view models des tableaux de bord à partir des données locales
+ * et du profil connecté (backend). En production, ces agrégats seront calculés par
  * le Worker (requêtes D1) pour éviter d'exposer des données inutiles.
  *
  * Endpoints futurs : GET /api/me/dashboard, GET /api/teacher/dashboard,
@@ -22,15 +22,16 @@ import { classroomService } from "./classroomService";
 import { compositionService } from "./compositionService";
 import { examService } from "./examService";
 import { quizService } from "./quizService";
-import { demoDelay } from "./mocks/store";
-import { STRONG_TOPICS, WEAK_TOPICS, WEEKLY_GOAL, computeLevel } from "./mocks/fixtures/users";
+import { notificationService } from "./notificationService";
+import { localDelay } from "./localStore";
+import { computeLevel } from "./data/users";
 import { ApiError } from "./api/client";
 
 const EMPTY_ACTIVITIES: ActivityEntry[] = [];
 
 class UserService {
   async getLearnerDashboard(): Promise<LearnerDashboard> {
-    await demoDelay(160);
+    await localDelay(160);
     const session = await authService.getSession();
     if (!session) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
 
@@ -43,12 +44,16 @@ class UserService {
 
     const lastAttempt = attempts[0] ?? quizService.lastAttempt();
 
+    // Boucle de retour : signaler les épreuves publiées depuis la dernière
+    // visite dans la faculté de l'étudiant (référence posée au 1er passage).
+    await notificationService.syncNewExamsForUser(session.user).catch(() => 0);
+
     return {
       user: { ...session.user, level: computeLevel(session.user.level.xp) },
       level: computeLevel(session.user.level.xp),
       streakDays: session.user.streakDays,
       credits: (await creditService.getBalance()).balance,
-      weeklyGoal: WEEKLY_GOAL,
+      weeklyGoal: { target: 0, current: 0, period: "Aucune révision enregistrée" },
       // Aucun chapitre « en cours » n'est inventé : la carte n'apparaît que
       // lorsqu'une tentative réelle existe.
       lastActivity: lastAttempt
@@ -58,8 +63,10 @@ class UserService {
             progressPercent: Math.round((lastAttempt.score / Math.max(1, lastAttempt.total)) * 100),
           }
         : null,
-      weakTopics: WEAK_TOPICS as MasteryTopic[],
-      strongTopics: STRONG_TOPICS as MasteryTopic[],
+      // Aucun niveau de maîtrise n'est estimé sans tentatives analysées
+      // par notion côté serveur : listes vides plutôt que données inventées.
+      weakTopics: [] as MasteryTopic[],
+      strongTopics: [] as MasteryTopic[],
       recentActivities: lastAttempt
         ? [
             {
@@ -82,7 +89,7 @@ class UserService {
   }
 
   async getTeacherDashboard(): Promise<TeacherDashboard> {
-    await demoDelay(180);
+    await localDelay(180);
     const session = await authService.getSession();
     if (!session) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
 
@@ -109,7 +116,7 @@ class UserService {
       totals: {
         students: classrooms.reduce((sum, classroom) => sum + classroom.studentsCount, 0),
         activeClassrooms: classrooms.length,
-        compositionsLive: compositions.filter((item) => item.status === "live" && !item.id.startsWith("demo-")).length,
+        compositionsLive: compositions.filter((item) => item.status === "live").length,
         pendingReviews,
       },
       // Les alertes sont DÉRIVÉES de l'état réel de l'espace : une classe
@@ -156,17 +163,16 @@ class UserService {
   }
 
   async getAdminOverview(): Promise<AdminOverview> {
-    await demoDelay(200);
+    await localDelay(200);
     const session = await authService.getSession();
     if (!session) throw ApiError.of("UNAUTHENTICATED", "Aucune session active.");
     if (session.user.role !== "admin") {
       throw ApiError.of("FORBIDDEN", "Panel administrateur réservé aux comptes administrateurs.");
     }
 
-    // Sans backend, les seuls comptes connus sont ceux inscrits sur cet
-    // appareil : les compteurs d'administration reflètent ce registre local.
+    // Compteurs réels lus sur le backend (comptes du serveur).
     return {
-      totals: authService.localCounts(),
+      totals: await authService.adminCounts(),
       contributions: { pending: 0, approved: 0, rejected: 0 },
       ai: { analysesThisMonth: 0, creditsConsumed: 0 },
       moderationQueue: [],

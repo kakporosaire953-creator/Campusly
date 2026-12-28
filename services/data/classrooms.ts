@@ -4,4 +4,4 @@
 
 import type { Classroom } from "@/types";
 
-export const DEMO_CLASSROOMS: Classroom[] = [];
+export const CLASSROOMS: Classroom[] = [];

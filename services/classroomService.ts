@@ -1,5 +1,5 @@
 /**
- * classroomService — SIMULATION frontend
+ * classroomService — fonctionnement local en attendant le backend du module
  * ---------------------------------------------------------------------------
  * Les classrooms créées ou rejointes restent dans le navigateur. Aucun membre
  * n'est réellement invité, aucune ressource n'est stockée sur R2.
@@ -17,8 +17,8 @@ import type {
   JoinClassroomInput,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { DEMO_CLASSROOMS } from "./mocks/fixtures/classrooms";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { CLASSROOMS } from "./data/classrooms";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const CREATED_KEY = "classrooms-created";
 const JOINED_KEY = "classrooms-joined";
@@ -31,27 +31,27 @@ function slugCode(): string {
 
 class ClassroomService implements ClassroomServiceContract {
   private all(): Classroom[] {
-    const created = demoStore.read<Classroom[]>(CREATED_KEY, []);
-    return [...created, ...DEMO_CLASSROOMS];
+    const created = localStore.read<Classroom[]>(CREATED_KEY, []);
+    return [...created, ...CLASSROOMS];
   }
 
   async list(): Promise<Classroom[]> {
-    await demoDelay();
+    await localDelay();
     return this.all();
   }
 
   async getById(id: string): Promise<Classroom> {
-    await demoDelay(90);
+    await localDelay(90);
     const classroom = this.all().find((item) => item.id === id);
     if (!classroom) {
       throw ApiError.of("NOT_FOUND", "Cette classroom n'existe pas ou plus.");
     }
-    const extraPosts = demoStore.read<Record<string, ClassroomPost[]>>(POSTS_KEY, {})[id] ?? [];
+    const extraPosts = localStore.read<Record<string, ClassroomPost[]>>(POSTS_KEY, {})[id] ?? [];
     return { ...classroom, posts: [...extraPosts, ...(classroom.posts ?? [])] };
   }
 
   async analytics(id: string): Promise<ClassroomAnalytics> {
-    await demoDelay(120);
+    await localDelay(120);
     const classroom = await this.getById(id);
     // Aucune distribution de notes n'est extrapolée : sans copie réelle, les
     // tranches restent à zéro et la moyenne à `null`.
@@ -71,7 +71,7 @@ class ClassroomService implements ClassroomServiceContract {
   }
 
   async create(input: CreateClassroomInput): Promise<Classroom> {
-    await demoDelay(360);
+    await localDelay(360);
     const fields: Record<string, string> = {};
     if (!input.name?.trim()) fields.name = "Nom de la classroom obligatoire";
     if (!input.subject?.trim()) fields.subject = "Matière obligatoire";
@@ -108,12 +108,12 @@ class ClassroomService implements ClassroomServiceContract {
       ],
     };
 
-    demoStore.write(CREATED_KEY, [classroom, ...demoStore.read<Classroom[]>(CREATED_KEY, [])]);
+    localStore.write(CREATED_KEY, [classroom, ...localStore.read<Classroom[]>(CREATED_KEY, [])]);
     return classroom;
   }
 
   async join(input: JoinClassroomInput): Promise<Classroom> {
-    await demoDelay(280);
+    await localDelay(280);
     const code = input.code.trim().toUpperCase();
     if (code.length < 5) {
       throw ApiError.of("VALIDATION", "Le code d'invitation comporte au moins 5 caractères.", {
@@ -124,22 +124,22 @@ class ClassroomService implements ClassroomServiceContract {
     if (!classroom) {
       throw ApiError.of("NOT_FOUND", "Aucune classe ne correspond à ce code. Le professeur doit d'abord créer la classe.");
     }
-    const joined = demoStore.read<string[]>(JOINED_KEY, []);
-    demoStore.write(JOINED_KEY, Array.from(new Set([...joined, classroom.id])));
+    const joined = localStore.read<string[]>(JOINED_KEY, []);
+    localStore.write(JOINED_KEY, Array.from(new Set([...joined, classroom.id])));
     return classroom;
   }
 
   async leave(id: string): Promise<void> {
-    await demoDelay(150);
-    const joined = demoStore.read<string[]>(JOINED_KEY, []);
-    demoStore.write(
+    await localDelay(150);
+    const joined = localStore.read<string[]>(JOINED_KEY, []);
+    localStore.write(
       JOINED_KEY,
       joined.filter((item) => item !== id),
     );
   }
 
   async addPost(classroomId: string, content: string): Promise<ClassroomPost> {
-    await demoDelay(240);
+    await localDelay(240);
     if (!content.trim()) {
       throw ApiError.of("VALIDATION", "Le message ne peut pas être vide.");
     }
@@ -152,8 +152,8 @@ class ClassroomService implements ClassroomServiceContract {
       pinned: false,
       commentsCount: 0,
     };
-    const allPosts = demoStore.read<Record<string, ClassroomPost[]>>(POSTS_KEY, {});
-    demoStore.write(POSTS_KEY, {
+    const allPosts = localStore.read<Record<string, ClassroomPost[]>>(POSTS_KEY, {});
+    localStore.write(POSTS_KEY, {
       ...allPosts,
       [classroomId]: [post, ...(allPosts[classroomId] ?? [])],
     });
@@ -161,7 +161,7 @@ class ClassroomService implements ClassroomServiceContract {
   }
 
   joinedIds(): string[] {
-    return demoStore.read<string[]>(JOINED_KEY, []);
+    return localStore.read<string[]>(JOINED_KEY, []);
   }
 }
 

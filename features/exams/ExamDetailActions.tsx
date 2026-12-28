@@ -5,6 +5,7 @@ import type { Exam } from "@/types";
 import { examService } from "@/services/examService";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ExamWhatsAppShare } from "./WhatsAppShare";
 
 /**
  * Actions de la fiche épreuve : favori (stocké localement) et accès au
@@ -57,6 +58,7 @@ export function ExamDetailActions({ exam }: { exam: Exam }) {
         >
           {favorite ? "Dans vos favoris" : "Ajouter aux favoris"}
         </Button>
+        <ExamWhatsAppShare exam={exam} />
       </div>
       {exam.sourceUrl ? (
         <p id="document-status" className="exam-document-status">

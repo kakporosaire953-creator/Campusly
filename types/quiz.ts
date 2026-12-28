@@ -43,8 +43,8 @@ export interface Quiz {
   difficulty: Difficulty;
   mode: LearningMode;
   questions: QuizQuestion[];
-  /** Origine du quiz : généré par IA ou fourni par un enseignant. */
-  origin: "ai" | "teacher";
+  /** Origine du quiz : banque Campusly, généré par IA (à venir) ou enseignant. */
+  origin: "bank" | "ai" | "teacher";
   createdAt: string;
   estimatedMinutes: number;
 }

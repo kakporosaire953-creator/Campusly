@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { NotificationPreferences } from "@/types";
 import { notificationService } from "@/services/notificationService";
 import { useSession } from "@/features/auth/SessionProvider";
 import { authService } from "@/services/authService";
 import { ApiError } from "@/services/api/client";
-import { demoStore } from "@/services/mocks/store";
+import { localStore } from "@/services/localStore";
 import { classroomService } from "@/services/classroomService";
 import { examService } from "@/services/examService";
 import { quizService } from "@/services/quizService";
+import { normalizeBeninPhone, whatsAppOptInUrl } from "@/services/retentionService";
 import { useAsync } from "@/hooks/useAsync";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -29,13 +30,31 @@ const PREFERENCE_LABELS: Array<{ key: keyof NotificationPreferences; label: stri
 export function SettingsView() {
   const preferences = useAsync(() => notificationService.preferences(), []);
   const { toast } = useToast();
-  const { logout } = useSession();
+  const { logout, user, setUser } = useSession();
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwError, setPwError] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+  const [waPhone, setWaPhone] = useState("");
+  const [waNewExams, setWaNewExams] = useState(true);
+  const [waRevision, setWaRevision] = useState(true);
+  const [waExam, setWaExam] = useState(true);
+  const [waError, setWaError] = useState("");
+  const [waSaving, setWaSaving] = useState(false);
+
+  const userId = user?.id;
+  useEffect(() => {
+    const prefs = user?.whatsappAlerts;
+    if (!prefs) return;
+    setWaPhone(prefs.phone);
+    setWaNewExams(prefs.newExams);
+    setWaRevision(prefs.revisionReminders);
+    setWaExam(prefs.examReminders);
+    // Seule l'identité du compte compte : recharger ses préférences enregistrées.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const inputStyle = {
     width: "100%",
@@ -56,6 +75,34 @@ export function SettingsView() {
       toast("Préférence enregistrée sur cet appareil.", "info");
     } finally {
       setSavingKey(null);
+    }
+  };
+
+  const saveWhatsApp = async () => {
+    if (!user) return;
+    const phone = normalizeBeninPhone(waPhone);
+    if (!phone) {
+      setWaError("Numéro invalide : format béninois attendu, par exemple +229 97 00 00 00.");
+      return;
+    }
+    setWaError("");
+    setWaSaving(true);
+    try {
+      const updated = await authService.updateProfile({
+        whatsappAlerts: {
+          phone,
+          newExams: waNewExams,
+          revisionReminders: waRevision,
+          examReminders: waExam,
+          activatedAt: new Date().toISOString(),
+        },
+      });
+      setUser(updated);
+      toast("Alertes WhatsApp enregistrées sur cet appareil.", "success");
+    } catch {
+      setWaError("Enregistrement impossible pour le moment.");
+    } finally {
+      setWaSaving(false);
     }
   };
 
@@ -138,6 +185,102 @@ export function SettingsView() {
               );
             })}
           </ul>
+        ) : null}
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Alertes WhatsApp"
+          subtitle="Rappels d'études sur ton numéro — activation via WhatsApp"
+          icon="fa-solid fa-paper-plane"
+        />
+        {user ? (
+          <div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="wa-phone">Ton numéro WhatsApp</label>
+              <input
+                id="wa-phone"
+                className="form-input"
+                type="tel"
+                autoComplete="tel"
+                style={inputStyle}
+                value={waPhone}
+                onChange={(event) => setWaPhone(event.target.value)}
+                placeholder="+229 97 00 00 00"
+              />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+              {[
+                {
+                  label: "Nouvelles épreuves de ma faculté",
+                  description: "Quand une épreuve est publiée dans ta faculté.",
+                  checked: waNewExams,
+                  setChecked: setWaNewExams,
+                },
+                {
+                  label: "Rappel de révision hebdomadaire",
+                  description: "Ton objectif de la semaine et le quiz du jour.",
+                  checked: waRevision,
+                  setChecked: setWaRevision,
+                },
+                {
+                  label: "Rappel J-7 avant mes examens",
+                  description: "Sept jours avant chaque date déclarée dans ton plan de révision.",
+                  checked: waExam,
+                  setChecked: setWaExam,
+                },
+              ].map((item) => (
+                <label key={item.label} style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    onChange={(event) => item.setChecked(event.target.checked)}
+                    style={{ marginTop: 3 }}
+                  />
+                  <span>
+                    <span style={{ display: "block", fontSize: "0.86rem", fontWeight: 700, color: "var(--text-1)" }}>
+                      {item.label}
+                    </span>
+                    <span style={{ display: "block", fontSize: "0.76rem", color: "var(--text-2)" }}>
+                      {item.description}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {waError ? (
+              <p role="alert" style={{ fontSize: "0.8rem", color: "var(--brand-danger)", margin: "0 0 12px" }}>
+                {waError}
+              </p>
+            ) : null}
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+              <Button type="button" variant="primary" size="sm" icon="fa-solid fa-floppy-disk" disabled={waSaving} onClick={saveWhatsApp}>
+                Enregistrer
+              </Button>
+              <a
+                className="btn btn-outline btn-sm"
+                href={whatsAppOptInUrl({
+                  phone: waPhone,
+                  faculty: user.faculty,
+                  filiere: user.filiere,
+                  department: user.department,
+                  newExams: waNewExams,
+                  revisionReminders: waRevision,
+                  examReminders: waExam,
+                })}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <i className="fa-solid fa-paper-plane" aria-hidden="true" /> Activer sur WhatsApp
+              </a>
+            </div>
+            <p style={{ fontSize: "0.76rem", color: "var(--text-2)", margin: "12px 0 0" }}>
+              Enregistre, puis active : WhatsApp s&apos;ouvre avec un message prêt à envoyer à
+              Campusly — c&apos;est ton accord explicite. L&apos;envoi automatique des rappels
+              arrivera avec le backend ; en attendant, les alertes vivent aussi dans tes
+              notifications Campusly.
+            </p>
+          </div>
         ) : null}
       </Card>
 
@@ -272,7 +415,7 @@ export function SettingsView() {
             size="sm"
             icon="fa-solid fa-eraser"
             onClick={() => {
-              demoStore.resetAll();
+              localStore.resetAll();
               void logout();
             }}
           >

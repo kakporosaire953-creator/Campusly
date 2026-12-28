@@ -6,7 +6,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingGrid } from "@/components/ui/States";
-import { formatDateFr } from "@/services/mocks/store";
+import { formatDateFr } from "@/services/localStore";
 
 /**
  * Campusly Credits.

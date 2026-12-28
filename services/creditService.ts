@@ -20,14 +20,14 @@ import type {
   CreditTransaction,
   SubscriptionPlan,
 } from "@/types";
-import { DEMO_CREDIT_PACKS, DEMO_CREDIT_TRANSACTIONS, DEMO_SUBSCRIPTION_PLANS } from "./mocks/fixtures/credits";
-import { demoDelay, demoStore, nowIso, uid } from "./mocks/store";
+import { CREDIT_PACKS, CREDIT_TRANSACTIONS, SUBSCRIPTION_PLANS } from "./data/credits";
+import { localDelay, localStore, nowIso, uid } from "./localStore";
 
 const BALANCE_KEY = "credits-balance";
 const LEDGER_KEY = "credits-ledger";
 
-/** Coût de démonstration par action IA. */
-export const DEMO_CREDIT_COSTS: Record<string, number> = {
+/** Coût indicatif par action (l'IA n'est pas encore ouverte). */
+export const CREDIT_COSTS: Record<string, number> = {
   ai_analysis: 25,
   quiz_generation: 10,
   exam_download: 5,
@@ -35,8 +35,8 @@ export const DEMO_CREDIT_COSTS: Record<string, number> = {
 
 class CreditService implements CreditServiceContract {
   async getBalance(): Promise<CreditBalance> {
-    await demoDelay(80);
-    const balance = demoStore.read<number | null>(BALANCE_KEY, null);
+    await localDelay(80);
+    const balance = localStore.read<number | null>(BALANCE_KEY, null);
     const ledger = this.ledger();
     const spentThisMonth = ledger
       .filter((entry) => entry.amount < 0 && entry.occurredAt.startsWith(new Date().toISOString().slice(0, 7)))
@@ -51,21 +51,21 @@ class CreditService implements CreditServiceContract {
   }
 
   async history(): Promise<{ items: CreditTransaction[]; total: number }> {
-    await demoDelay(90);
+    await localDelay(90);
     const items = this.ledger();
     return { items, total: items.length };
   }
 
   async packs(): Promise<CreditPack[]> {
-    await demoDelay(50);
+    await localDelay(50);
     // Aucun pack n'est commercialisé : le paiement n'est pas ouvert.
-    return DEMO_CREDIT_PACKS;
+    return CREDIT_PACKS;
   }
 
   async plans(): Promise<SubscriptionPlan[]> {
-    await demoDelay(50);
+    await localDelay(50);
     // Aucune formule n'est souscrite pour l'instant ; la vente arrive avec le backend.
-    return DEMO_SUBSCRIPTION_PLANS.map((plan) => ({
+    return SUBSCRIPTION_PLANS.map((plan) => ({
       id: plan.id,
       label: plan.label,
       priceXof: plan.priceXof,
@@ -75,20 +75,20 @@ class CreditService implements CreditServiceContract {
     }));
   }
 
-  async estimate(action: keyof typeof DEMO_CREDIT_COSTS, quantity = 1): Promise<{ cost: number }> {
-    await demoDelay(30);
-    const unit = DEMO_CREDIT_COSTS[action] ?? 0;
+  async estimate(action: keyof typeof CREDIT_COSTS, quantity = 1): Promise<{ cost: number }> {
+    await localDelay(30);
+    const unit = CREDIT_COSTS[action] ?? 0;
     return { cost: unit * quantity };
   }
 
   private ledger(): CreditTransaction[] {
     // Aucun crédit n'étant vendu ni débité, le grand livre reste vide tant que
     // le backend ne l'alimente pas.
-    return demoStore.read<CreditTransaction[]>(LEDGER_KEY, DEMO_CREDIT_TRANSACTIONS);
+    return localStore.read<CreditTransaction[]>(LEDGER_KEY, CREDIT_TRANSACTIONS);
   }
 
   private pushLedger(entry: CreditTransaction): void {
-    demoStore.write(LEDGER_KEY, [entry, ...this.ledger()].slice(0, 40));
+    localStore.write(LEDGER_KEY, [entry, ...this.ledger()].slice(0, 40));
   }
 }
 

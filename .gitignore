@@ -25,6 +25,10 @@ supabase/.temp/
 supabase.exe
 supabase.tar.gz
 
+# ── Backend Campusly : base du serveur (comptes, sessions) ─────
+# Ne jamais committer une base réelle. Le .env.example, lui, est versionné.
+data/
+
 # ── Divers ─────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db

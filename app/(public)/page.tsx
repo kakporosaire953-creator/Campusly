@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PLATFORM_STATS } from "@/config/site";
 import { FACULTIES } from "@/types";
-import { PUBLISHED_EXAM_COUNTS } from "@/services/mocks/fixtures/exams";
+import { PUBLISHED_EXAM_COUNTS } from "@/services/data/exams";
 
 /**
  * Page d'accueil — version originale du site statique (premier commit du

@@ -22,7 +22,7 @@ import type {
   FacultyCode,
 } from "@/types";
 import { ApiError } from "./api/client";
-import { demoDelay } from "./mocks/store";
+import { localDelay } from "./localStore";
 
 const UNAVAILABLE = "L'assistant Campusly AI n'est pas encore ouvert.";
 
@@ -33,7 +33,7 @@ class AiService implements AiServiceContract {
     faculty: FacultyCode;
     subject: string;
   }): Promise<DocumentAnalysis> {
-    await demoDelay(200);
+    await localDelay(200);
     if (!input.fileName) {
       throw ApiError.of("VALIDATION", "Sélectionnez un document à analyser.", { file: "Fichier requis" });
     }
@@ -50,7 +50,7 @@ class AiService implements AiServiceContract {
   }
 
   async chat(input: AiChatInput): Promise<AiChatReply> {
-    await demoDelay(200);
+    await localDelay(200);
     if (!input.message.trim()) {
       throw ApiError.of("VALIDATION", "Écrivez une question.");
     }
@@ -58,7 +58,7 @@ class AiService implements AiServiceContract {
   }
 
   async status(): Promise<AiProviderStatus> {
-    await demoDelay(40);
+    await localDelay(40);
     return {
       providers: [
         { id: "primary", label: "Fournisseur principal (à configurer)", available: false },

@@ -5,7 +5,7 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import { ExamLibrary } from "@/features/exams/ExamLibrary";
 import { QuizRunner } from "@/features/revision/QuizRunner";
 import { quizService } from "@/services/quizService";
-import { demoStore } from "@/services/mocks/store";
+import { localStore } from "@/services/localStore";
 
 /**
  * La bibliothèque réelle publie les épreuves PAESE-UAC : pour continuer à
@@ -69,7 +69,7 @@ describe("Bibliothèque d'épreuves", () => {
 
 describe("QuizRunner", () => {
   it("répond aux questions et affiche un résultat local", async () => {
-    demoStore.resetAll();
+    localStore.resetAll();
     const user = userEvent.setup();
     const quiz = await quizService.generate({
       source: "topic",
@@ -101,7 +101,7 @@ describe("QuizRunner", () => {
   });
 
   it("propose de recommencer après le résultat", async () => {
-    demoStore.resetAll();
+    localStore.resetAll();
     const user = userEvent.setup();
     const quiz = await quizService.generate({
       source: "topic",

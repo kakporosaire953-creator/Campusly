@@ -1,13 +1,13 @@
 /**
- * Stockage local des données de démonstration
+ * Stockage local des données d'usage (modules en attente de backend)
  * ---------------------------------------------------------------------------
- * ⚠️ Ce stockage n'est PAS une base de données. Il permet uniquement au
- * frontend d'être navigable et testable sans backend. Toutes les données
- * écrites ici restent dans le navigateur de l'utilisateur et sont
- * explicitement présentées comme fictives dans l'interface.
+ * ⚠️ Ce stockage n'est PAS la base du serveur. Il conserve, sur l'appareil,
+ * les données des modules pas encore migrés côté backend (tentatives de
+ * quiz, favoris, préférences…). Les comptes, eux, vivent sur le serveur
+ * (voir server/auth.ts).
  */
 
-const NAMESPACE = "campusly.web.demo.v1";
+const NAMESPACE = "campusly.web.v1";
 
 const isBrowser = () => typeof window !== "undefined" && !!window.localStorage;
 
@@ -15,7 +15,7 @@ function fullKey(key: string): string {
   return `${NAMESPACE}.${key}`;
 }
 
-export const demoStore = {
+export const localStore = {
   read<T>(key: string, fallback: T): T {
     if (!isBrowser()) return fallback;
     try {
@@ -41,7 +41,7 @@ export const demoStore = {
     window.localStorage.removeItem(fullKey(key));
   },
 
-  /** Réinitialise toutes les données de démonstration de l'application. */
+  /** Réinitialise toutes les données locales de l'application sur cet appareil. */
   resetAll(): void {
     if (!isBrowser()) return;
     const keys: string[] = [];
@@ -54,7 +54,7 @@ export const demoStore = {
 };
 
 /** Latence simulée pour rendre les états de chargement visibles et réalistes. */
-export function demoDelay(ms = 140): Promise<void> {
+export function localDelay(ms = 140): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
@@ -68,7 +68,7 @@ export function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/** Formatage français des dates, partagé par les vues de démonstration. */
+/** Formatage français des dates, partagé par les vues. */
 export function formatDateFr(iso: string, withTime = false): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;

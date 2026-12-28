@@ -36,7 +36,7 @@ export const FACULTIES: ReadonlyArray<{ code: FacultyCode; label: string }> = [
 
 /** Départements proposés par faculté (suggestions de saisie).
  * ---------------------------------------------------------------------------
- * Noms repris du catalogue académique sourcé (`services/mocks/fixtures/
+ * Noms repris du catalogue académique sourcé (`services/data/
  * catalogue.ts`, voir `docs/CATALOGUE_UAC.md`) : la parité exacte entre les
  * deux listes est verrouillée par `tests/catalogue.test.ts`. Pour corriger
  * un nom de département, modifier le catalogue puis cette liste dans le
@@ -65,6 +65,20 @@ export interface AcademicLevel {
   progressPercent: number;
 }
 
+/** Préférences d'alertes WhatsApp (opt-in explicite de l'étudiant). */
+export interface WhatsAppAlertPreferences {
+  /** Numéro béninois canonique (+229XXXXXXXX), saisi par l'utilisateur. */
+  phone: string;
+  /** Nouvelles épreuves publiées dans sa faculté. */
+  newExams: boolean;
+  /** Rappels de révision (objectif de la semaine, quiz du jour). */
+  revisionReminders: boolean;
+  /** Compte à rebours J-7 des examens qu'il a déclarés dans son plan. */
+  examReminders: boolean;
+  /** Date d'enregistrement du choix (local tant qu'il n'y a pas de backend). */
+  activatedAt?: string;
+}
+
 /** Profil public d'un utilisateur. */
 export interface UserProfile {
   id: string;
@@ -88,6 +102,8 @@ export interface UserProfile {
   filiere?: string;
   /** Niveau d'études déclaré à l'onboarding (L1…M2). */
   studyLevel?: string;
+  /** Alertes WhatsApp choisies par l'étudiant (opt-in). */
+  whatsappAlerts?: WhatsAppAlertPreferences;
 }
 
 /** Session courante renvoyée par `/api/auth/session`. */
@@ -134,6 +150,10 @@ export interface ProfileUpdateInput {
   subjects?: string[];
   filiere?: string;
   studyLevel?: string;
+  whatsappAlerts?: WhatsAppAlertPreferences;
+  /** Niveau académique recalculé après un quiz (XP + streak locaux). */
+  level?: AcademicLevel;
+  streakDays?: number;
 }
 
 /** Opérations d'authentification (miroir des futurs endpoints). */

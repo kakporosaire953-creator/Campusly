@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, type Locale, localeConfig } from "./config";
 import { interpolate, resolveMessage } from "./dictionaries";
-import { relativeAmount } from "@/services/mocks/store";
+import { relativeAmount } from "@/services/localStore";
 import type { Messages, MessageKey, MessageParams } from "./types";
 
 /**

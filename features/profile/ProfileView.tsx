@@ -15,7 +15,7 @@ import { TextField } from "@/components/ui/Field";
 import { ProgressBar } from "@/components/ui/Progress";
 import { LoadingGrid, ErrorState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatDateFr } from "@/services/mocks/store";
+import { formatDateFr } from "@/services/localStore";
 
 export function ProfileView() {
   const { user, status, setUser } = useSession();

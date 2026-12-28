@@ -8,9 +8,9 @@
 
 import type { CreditPack, CreditTransaction } from "@/types";
 
-export const DEMO_CREDIT_PACKS: CreditPack[] = [];
+export const CREDIT_PACKS: CreditPack[] = [];
 
-export const DEMO_SUBSCRIPTION_PLANS: Array<{
+export const SUBSCRIPTION_PLANS: Array<{
   id: string;
   label: string;
   priceXof: number;
@@ -19,4 +19,4 @@ export const DEMO_SUBSCRIPTION_PLANS: Array<{
   popular?: boolean;
 }> = [];
 
-export const DEMO_CREDIT_TRANSACTIONS: CreditTransaction[] = [];
+export const CREDIT_TRANSACTIONS: CreditTransaction[] = [];

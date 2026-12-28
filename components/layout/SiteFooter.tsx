@@ -32,7 +32,7 @@ export async function SiteFooter() {
         </div>
         <div className="site-footer__institutional-actions" data-reveal>
           <Link href="/a-propos#contact" className="btn">
-            {t.footer.demoCta}
+            {t.footer.contactCta}
           </Link>
           <Link href="/a-propos#contact" className="btn btn-outline">
             {t.footer.partnerCta}

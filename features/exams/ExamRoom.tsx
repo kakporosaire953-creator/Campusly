@@ -381,7 +381,7 @@ export function ExamRoom({ code }: { code: string }) {
 
               <div style={{ padding: 20, borderTop: "1px solid var(--border)", marginTop: "auto" }}>
                 <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "var(--text-2)", marginBottom: 6 }}>
-                  Intégrité <span className="sim-tag">Simulation</span>
+                  Intégrité <span className="sim-tag">Locale</span>
                 </div>
                 <p style={{ fontSize: "0.72rem", color: "var(--text-2)", margin: "0 0 8px" }}>
                   {events.length === 0 ? "Aucun incident détecté." : `${events.length} événement(s) local(aux).`}

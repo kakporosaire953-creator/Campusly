@@ -86,10 +86,10 @@ export interface DateRange {
  * `demo` : fixture locale, aucune persistance serveur.
  * `api`  : donnée issue du backend (mode production, non disponible ici).
  */
-export type DataSource = "demo" | "api";
+export type DataSource = "api";
 
-/** Métadonnées de démonstration attachées aux réponses des mocks. */
-export interface DemoMeta {
+/** Métadonnées attachées aux réponses du backend. */
+export interface ResponseMeta {
   source: DataSource;
   /** Message affichable à l'utilisateur pour lever toute ambiguïté. */
   notice?: string;

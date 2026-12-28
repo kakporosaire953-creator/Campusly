@@ -81,7 +81,7 @@ app/ ──► features/ ──► services/ ──► types/
 ```
 
 - `features/*` **ne contient aucun accès direct aux données** : il appelle un service.
-- Les fixtures (`services/mocks/fixtures/*`) ne sont importées **que** par les services.
+- Les fixtures (`services/data/*`) ne sont importées **que** par les services.
   Aucun composant n'importe `services/mocks/**` (règle vérifiée par revue de code ;
   `services/index.ts` est le seul point d'entrée public).
 - `services/api/client.ts` expose `ApiClient` (contrat) et `UnavailableApiClient`
@@ -172,7 +172,7 @@ Trois catégories de données sont distinguées dans l'interface :
 | Catégorie | Origine | Traitement |
 | --- | --- | --- |
 | Catalogue vide (épreuves, compositions, forum) | constantes vides | état vide explicite, jamais de faux contenu |
-| Saisies locales | `localStorage` (`campusly.web.demo.v1.*`) | mentions « sur cet appareil » |
+| Saisies locales | `localStorage` (`campusly.web.v1.*`) | mentions « sur cet appareil » |
 | Services absents (paiement, IA, téléchargement) | refus `BACKEND_UNAVAILABLE` | encart « pas encore ouvert » |
 | Données réelles (phase future) | API Worker | aucune mention de démonstration |
 

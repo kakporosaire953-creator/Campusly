@@ -260,8 +260,8 @@ remplaçants vivent dans `components/editorial/`.
 
 ## 5. Données de démonstration
 
-- Stockage : `localStorage`, préfixe `campusly.web.demo.v1.` (jamais de donnée sensible).
-- Latence simulée (`demoDelay`) pour rendre visibles les états de chargement.
+- Stockage : `localStorage`, préfixe `campusly.web.v1.` (jamais de donnée sensible).
+- Latence simulée (`localDelay`) pour rendre visibles les états de chargement.
 - Opérations simulées : téléchargement d'épreuve, paiement, remise de copie, analyse IA,
   modération admin, envoi de contribution.
 - Réinitialisation : `/dashboard/parametres` → « Réinitialiser la session », ou
@@ -550,7 +550,7 @@ sont faites au navigateur (Chromium + Playwright), pas au jugé.
 2. Ajouter l'entrée de navigation dans `config/site.ts` (`publicNav` / `appNav`) avec
    ses rôles autorisés (présentation uniquement).
 3. Si la page a besoin de données : ajouter la méthode au service concerné, le type
-   dans `types/`, les fixtures dans `services/mocks/fixtures/`.
+   dans `types/`, les fixtures dans `services/data/`.
 4. Utiliser `PageHeader`, `Card`, `States` pour rester cohérent.
 5. Marquer toute donnée fictive (`DemoBadge`, mentions).
 6. Ajouter ou adapter un test si la logique est non triviale.
